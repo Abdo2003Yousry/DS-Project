@@ -266,7 +266,6 @@ void Tower::FireBullet(Enemy* e, int currentTime)
 
     double damage = (1.0 / e->GetDistance()) * Power * (1.0 / k);
 
-    e->SetFirstShotTime(currentTime);
     e->TakeDamage(damage, currentTime);
     BulletShots++;
 }
