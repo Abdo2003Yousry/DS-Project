@@ -43,6 +43,7 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
     int id, type, arrivalTime, power, reloadPeriod;
     double health;
     char regionChar;
+    int healers = 0;
     bool markerFound = false;
 
     while (input >> id)
@@ -107,6 +108,8 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
         }
 
         enemy->SetState(Inactive);
+        if (type == 2)
+            ++healers;
         if (!battle.AddInactiveEnemy(enemy, arrivalTime))
         {
             delete enemy;
@@ -123,7 +126,11 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
         std::cerr << "Input file must end with -1.\n";
         return false;
     }
-
+    if (healers * 5 > usedIDs.getCount())    // healers must not exceed 20% of all enemies
+    {
+        std::cerr << "Healers exceed 20% of the total enemies.\n";
+        return false;
+    }
     battle.SetTowersData(towerHealth, maxEnemies, towerPower);
     return true;
 }

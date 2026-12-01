@@ -216,7 +216,8 @@ void Battle::KillEnemy(Enemy* e)
     e->SetKilledTime(TimeStep);
 
     // smallest kill time leaves first 
-    KilledEnemies.insert(e, -(double)TimeStep * 100000);
+   // smallest kill time leaves first, ties broken by the smallest first-shot delay
+    KilledEnemies.insert(e, -(double)(TimeStep * 100000 + e->GetFD()));
 
     KilledCount[e->GetRegion()]++;             // per region
 }
