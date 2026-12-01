@@ -50,8 +50,6 @@ enum MenuItem
 	MENU_LOAD,
 	MENU_EXIT,
 
-	//TODO: Add more items names here
-	//      for the 3 modes of the application
 				
 	MENU_ITM_COUNT	//no. of menu icons ==> This should be the last line in this enum
 };

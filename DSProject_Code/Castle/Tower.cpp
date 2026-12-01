@@ -116,6 +116,7 @@ bool Tower::IsFrozen() const
 //// Damage (fighter -> tower) = (K / distance) * power
 void Tower::ReceiveDamage(double d)
 {
+    if (d > Health)     d = Health;   // damage cannot exceed the remaining health
     SetHealth(Health - d);
     TotalDamage += d;
 }

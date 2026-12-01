@@ -57,4 +57,18 @@ public:
     Castle* GetCastle();
 
     void RunSimulation();
+    // Person A
+    void UpdateTowersFreeze();
+    void MoveEnemies();
+    void EnemiesAct();
+    void TowersFire();
+    void CollectKilledEnemies();
+    void RunStep();
+
+    // Person B
+    void TransportEnemies();
+    bool IsGameOver() const;
+    GameStatus GetGameStatus() const;
+    int GetKilledTotal() const;
+    
 };
