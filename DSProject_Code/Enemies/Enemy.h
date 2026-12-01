@@ -74,7 +74,7 @@ public:
     void SetHealth(double health);//Done
     void SetOriginalHealth(double health);//Done
     void SetPower(double power);//Done
-
+    void SetRegion(REGION r);
     void SetArrivalTime(int time);//Done
     void SetReloadPeriod(int period);//Done
     void SetState(enemyState state);//Done

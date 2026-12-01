@@ -16,7 +16,7 @@ Enemy::Enemy(color r_c, REGION r_region, int r_id, int r_arrivalTime,
 	Type = r_type;
 	ArrivalTime = r_arrivalTime;
 	ReloadPeriod = r_reloadPeriod;
-	LastActionTime = 0;
+	LastActionTime = r_arrivalTime - r_reloadPeriod - 1;   // so the enemy can act at its arrival step
 	FreezeEndTime = 0;
 	FirstShotTime = -1;
 	KilledTime = -1;
@@ -75,7 +75,7 @@ enemyState Enemy::GetState() const {
 	return State;
 }
 int Enemy::GetNextActionTime() const {   //important
-	return (LastActionTime + ReloadPeriod);
+	return (LastActionTime + ReloadPeriod + 1);
 }
 //setter functions 
 void Enemy::SetDistance(int d)  // important // max = 60 and min 2 // instructions from pdf ###
@@ -113,9 +113,12 @@ void Enemy::SetState(enemyState state) {
 	State = state;
 }
 void Enemy::SetFirstShotTime(int time) {
-	FirstShotTime = time;
+	if (FirstShotTime == -1)      // record the first shot only once
+		FirstShotTime = time;
 }
-
+void Enemy::SetRegion(REGION r) {
+	Region = r;
+}
 void Enemy::SetKilledTime(int time) {
 	KilledTime = time;
 }
@@ -137,10 +140,15 @@ void Enemy::DecrementDist() // important // call each time step by move //
 }
 // Movement
 void Enemy::Move(int currentTime) {
-	if (CanMove(currentTime)) {
-		DecrementDist();
-	}
-};
+	if (!CanMove(currentTime))
+		return;
+
+	// health below half: move one meter every 2 time steps
+	if (Health < OriginalHealth / 2 && (currentTime - ArrivalTime) % 2 != 0)
+		return;
+
+	DecrementDist();
+}
 bool Enemy::CanMove(int currentTime) const {//importNT // can not move if enemy is frozen 
 	if (IsFrozen(currentTime)) {
 		return false;
