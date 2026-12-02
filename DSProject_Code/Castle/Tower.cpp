@@ -280,6 +280,6 @@ void Tower::FireIce(Enemy* e, int currentTime)
     if (e->GetDistance() <= 10)     freezeSteps = 3;
 
     e->SetFirstShotTime(currentTime);
-    e->Freeze(freezeSteps, currentTime);
+    e->Freeze(freezeSteps, currentTime + 1);   // freeze starts from the next step
     IceShots++;
 }

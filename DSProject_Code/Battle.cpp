@@ -139,17 +139,16 @@ void Battle::RunSimulation()
     pGUI->GetPointClicked(click);
 
     // Time starts at zero so enemies whose arrival time is zero are handled.
-    while (!InactiveEnemies.isEmpty() || GetActiveCount() > 0)
+ // TEMP condition until IsGameOver() is written (Person B)
+    while ((!InactiveEnemies.isEmpty() || GetActiveCount() > 0)
+        && !BCastle.AreAllTowersDestroyed())
     {
-        MoveArrivedEnemies();
+        RunStep();                       // arrive + move + act + fire + collect killed
         RefreshDrawingArray();
         pGUI->DrawBattle(BEnemiesForDraw, EnemyCount);
         PrintStatus(pGUI);
 
-        pGUI->GetPointClicked(click);
-        KillRandomActiveEnemies(4);
-        RefreshDrawingArray();
-        pGUI->DrawBattle(BEnemiesForDraw, EnemyCount);
+        pGUI->GetPointClicked(click);    // wait for a click, then go to the next step
         ++TimeStep;
     }
 
@@ -185,26 +184,6 @@ void Battle::MoveArrivedEnemies()
 }
 
 
-// get the n active enemy, counting through the 4 regions
-Enemy* Battle::GetActiveEnemyByIndex(int n) const
-{
-    for (int r = 0; r < NoOfRegions; r++)
-    {
-        int count = ActiveEnemies[r].getCount();
-
-        if (n < count)    // the enemy is inside this region list
-        {
-            Node<Enemy*>* p = ActiveEnemies[r].getHead();
-            for (int i = 0; i < n; i++)
-                p = p->getNext();
-            return p->getItem();
-        }
-
-        n -= count;       // skip this region, go to the next one
-    }
-    return nullptr;
-}
-
 
 
 // move one active enemy from its region list to the killed list
@@ -225,20 +204,6 @@ void Battle::KillEnemy(Enemy* e)
 
 
 
-// kill at most maximumToKill random active enemies
-void Battle::KillRandomActiveEnemies(int maximumToKill)
-{
-    for (int i = 0; i < maximumToKill; i++)
-    {
-        int activeCount = GetActiveCount();
-        if (activeCount == 0)
-            return;                          // nobody left to kill
-
-        int n = rand() % activeCount;        // random index
-        Enemy* e = GetActiveEnemyByIndex(n);
-        KillEnemy(e);
-    }
-}
 
 
 
@@ -265,4 +230,85 @@ void Battle::ClearAllEnemies()
 
 
 
+//abdelrhman
+// called at the start of every time step:
+// release the towers that were frozen in the previous step
+void Battle::UpdateTowersFreeze()
+{
+    for (int r = A_REG; r <= D_REG; ++r)
+        BCastle.GetTower(static_cast<REGION>(r))->UpdateFreezeState();
+}
 
+
+// every active enemy moves one step toward its tower
+// (frozen enemies and the slow-down below half health are handled inside Enemy::Move)
+void Battle::MoveEnemies()
+{
+    for (int r = A_REG; r <= D_REG; ++r)
+    {
+        for (Node<Enemy*>* p = ActiveEnemies[r].getHead(); p != nullptr; p = p->getNext())
+            p->getItem()->Move(TimeStep);
+    }
+}
+
+
+// every active enemy acts on the tower of its region:
+// fighter -> damages the tower, freezer -> throws ice, healer -> heals a nearby enemy
+void Battle::EnemiesAct()
+{
+    for (int r = A_REG; r <= D_REG; ++r)
+    {
+        Tower* tower = BCastle.GetTower(static_cast<REGION>(r));
+        if (tower->IsDestroyed())
+            continue;                        // nothing to attack, TransportEnemies will move them
+
+        int size;
+        Enemy** arr = ActiveEnemies[r].toArray(size);   // healers need the enemies array
+        if (arr == nullptr)
+            continue;                        // empty region
+
+        for (int i = 0; i < size; i++)
+            arr[i]->Act(tower, arr, size, TimeStep);
+
+        delete[] arr;
+    }
+}
+
+
+// every tower fires (bullets / ice) at the highest-priority enemies of its own region
+void Battle::TowersFire()
+{
+    for (int r = A_REG; r <= D_REG; ++r)
+        BCastle.GetTower(static_cast<REGION>(r))->Fire(ActiveEnemies[r], TimeStep);
+}
+
+
+// move every enemy whose health reached zero from the active lists to the killed list
+void Battle::CollectKilledEnemies()
+{
+    for (int r = A_REG; r <= D_REG; ++r)
+    {
+        Node<Enemy*>* p = ActiveEnemies[r].getHead();
+        while (p != nullptr)
+        {
+            Enemy* e = p->getItem();
+            p = p->getNext();          // save next BEFORE KillEnemy deletes this node
+
+            if (e->IsKilled())
+                KillEnemy(e);
+        }
+    }
+}
+
+
+// one complete time step of the battle
+void Battle::RunStep()
+{
+    UpdateTowersFreeze();      // 1. towers frozen in the previous step are released
+    MoveEnemies();             // 2. old active enemies move
+    MoveArrivedEnemies();      // 3. new enemies arrive at distance 60 (they do not move on arrival)
+    EnemiesAct();              // 4. enemies attack / freeze / heal
+    TowersFire();              // 5. towers fire
+    CollectKilledEnemies();    // 6. dead enemies go to the killed list
+    // TransportEnemies();     // 7. Person B's function: uncomment after it is written
+}
