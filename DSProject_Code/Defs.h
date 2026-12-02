@@ -10,7 +10,6 @@
 #define TowerInitHealth 200
 #define MaxIceWait 30           // max steps to wait between two ice fires of a tower
 
-#define MaxSteps 1000           // safety limit: stops the game (DRAWN) so it cannot loop forever
 
 //The four regions: A, B, C , and D
 enum REGION {	

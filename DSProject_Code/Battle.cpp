@@ -283,19 +283,15 @@ void Battle::ClearAllEnemies()
 }
 
 
-// true when the simulation must stop
+// true when the simulation must stop (WIN or LOSS)
 bool Battle::IsGameOver() const
 {
-    // 1) no enemies left (nobody waiting, nobody fighting)
+    // 1) no enemies left (nobody waiting, nobody fighting) => WIN
     if (InactiveEnemies.isEmpty() && GetActiveCount() == 0)
         return true;
 
-    // 2) all towers are destroyed
+    // 2) all towers are destroyed => LOSS
     if (BCastle.AreAllTowersDestroyed())
-        return true;
-
-    // 3) time limit reached
-    if (TimeStep >= MaxSteps)
         return true;
 
     return false;
@@ -312,7 +308,7 @@ int Battle::GetKilledTotal() const
 }
 
 
-// WIN: all enemies killed, LOSS: all towers destroyed, otherwise DRAWN
+// WIN: all enemies killed, LOSS: all towers destroyed
 GameStatus Battle::GetGameStatus() const
 {
     if (GetKilledTotal() == TotalEnemies)
