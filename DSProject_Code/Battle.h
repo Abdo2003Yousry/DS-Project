@@ -37,11 +37,22 @@ private:
 
     void MoveArrivedEnemies();
     int GetActiveCount() const;
+<<<<<<< Updated upstream
     void KillRandomActiveEnemies(int maximumToKill);
+=======
+    int CountActiveOfType(REGION region, enemyType type) const;
+
+>>>>>>> Stashed changes
     void RefreshDrawingArray();
     void PrintStatus(GUI* pGUI) const;
     void ClearAllEnemies();
 
+<<<<<<< Updated upstream
+=======
+
+    void KillEnemy(Enemy* e);
+
+>>>>>>> Stashed changes
 public:
     Battle();
     ~Battle();
@@ -52,4 +63,27 @@ public:
 
     Castle* GetCastle();
     void RunSimulation();
+<<<<<<< Updated upstream
 };
+=======
+
+    // ---- Phase 2 : the two run modes (used by main) ----
+    void StepOnce();          // one full time step, NO GUI (silent mode)
+    void RunInteractive();    // run the whole battle with the GUI (interactive mode)
+
+    // Person A
+    void UpdateTowersFreeze();
+    void MoveEnemies();
+    void EnemiesAct();
+    void TowersFire();
+    void CollectKilledEnemies();
+    void RunStep();
+
+    // Person B
+    void TransportEnemies();
+    bool IsGameOver() const;
+    GameStatus GetGameStatus() const;
+    int GetKilledTotal() const;
+
+};
+>>>>>>> Stashed changes
