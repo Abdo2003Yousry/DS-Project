@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "Enemies/Enemy.h"
@@ -37,11 +36,7 @@ private:
     void MoveArrivedEnemies();
     int GetActiveCount() const;
     int CountActiveOfType(REGION region, enemyType type) const;
-<<<<<<< HEAD
-=======
-
->>>>>>> b465bb0c7569547a1c0e1fb6404e3c6885b78219
-    void RefreshDrawingArray();
+        void RefreshDrawingArray();
     void PrintStatus(GUI* pGUI) const;
     void ClearAllEnemies();
 
@@ -78,12 +73,7 @@ public:
     bool IsGameOver() const;
     GameStatus GetGameStatus() const;
     int GetKilledTotal() const;
-<<<<<<< HEAD
-    int GetTotalEnemies() const;
+        int GetTotalEnemies() const;
     PriorityQueue<Enemy*> GetKilledEnemies() const;
-    
-};
-=======
 
 };
->>>>>>> b465bb0c7569547a1c0e1fb6404e3c6885b78219

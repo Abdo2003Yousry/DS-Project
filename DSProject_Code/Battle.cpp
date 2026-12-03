@@ -153,7 +153,7 @@ void Battle::RunStep(GUI* pGUI)
 // main function: load the file, repeat time steps, then finish
 void Battle::RunSimulation()
 {
-    
+
     std::cout << "===== Castle Battle - Phase 2 =====\n";
     std::cout << "Enter input file name (example: input.txt): ";
     std::string filename;
@@ -176,7 +176,7 @@ void Battle::RunSimulation()
     // start random numbers 
     std::srand(static_cast<unsigned int>(std::time(0)));
 
-    GUI* pGUI = new GUI;       
+    GUI* pGUI = new GUI;
 
     // Time starts at zero so enemies whose arrival time is zero are handled.
  // TEMP condition until IsGameOver() is written (Person B)
@@ -190,11 +190,11 @@ void Battle::RunSimulation()
     GameStatus status = GetGameStatus();
 
     //write the output file using status, GetKilledEnemies(), GetTotalEnemies()
-    
+
     (void)status;     // when you write output file remove this line
 
     delete pGUI;
-    ClearAllEnemies();       
+    ClearAllEnemies();
 }
 
 
@@ -210,13 +210,13 @@ void Battle::MoveArrivedEnemies()
         InactiveEnemies.dequeue(e);
 
         // if its tower is destroyed, it attacks the next alive region
-        REGION oldRegion = e->GetRegion();                       
-        if (BCastle.IsTowerDestroyed(oldRegion))                 
+        REGION oldRegion = e->GetRegion();
+        if (BCastle.IsTowerDestroyed(oldRegion))
         {
-            REGION newRegion = BCastle.GetNextAliveRegion(oldRegion);  
-            e->SetRegion(newRegion);                             
+            REGION newRegion = BCastle.GetNextAliveRegion(oldRegion);
+            e->SetRegion(newRegion);
         }
-        
+
 
         e->SetState(Active);
         ActiveEnemies[e->GetRegion()].insertEnd(e);
@@ -417,5 +417,3 @@ void Battle::CollectKilledEnemies()
         }
     }
 }
-
-
