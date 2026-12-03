@@ -10,6 +10,7 @@
 #define TowerInitHealth 200
 #define MaxIceWait 30           // max steps to wait between two ice fires of a tower
 
+
 //The four regions: A, B, C , and D
 enum REGION {	
 	A_REG,

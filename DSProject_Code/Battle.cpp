@@ -111,13 +111,55 @@ void Battle::PrintStatus(GUI* pGUI) const
 
     pGUI->PrintStatusLines(lines, NoOfRegions + 1);
 }
+
+
+
+// one time step of the game
+void Battle::RunStep(GUI* pGUI)
+{
+    // 1. Release towers frozen in the previous step
+    UpdateTowersFreeze();
+
+    // 2. Move enemies that were already active
+    MoveEnemies();
+
+    // 3. Activate newly arrived enemies
+    // They arrive at distance 60 and don't move in this step
+    MoveArrivedEnemies();
+
+    // 4. Transport enemies if their region's tower is destroyed
+    TransportEnemies();
+
+    // 5. Enemies perform their actions (attack, freeze, heal)
+    EnemiesAct();
+
+    // 6. Towers attack enemies
+    TowersFire();
+
+    // 7. Collect dead enemies
+    CollectKilledEnemies();
+
+    // 8. Update the array of pointers used by the GUI
+    RefreshDrawingArray();
+
+    // 9. Draw enemies and update the status bar
+    pGUI->DrawBattle(BEnemiesForDraw, EnemyCount);
+    PrintStatus(pGUI);
+
+    // 10. Wait for a mouse click to proceed to the next step
+    Point click;
+    pGUI->GetPointClicked(click);
+}
+// main function: load the file, repeat time steps, then finish
 void Battle::RunSimulation()
 {
-    std::cout << "===== Castle Battle - Phase 1 =====\n";
+    
+    std::cout << "===== Castle Battle - Phase 2 =====\n";
     std::cout << "Enter input file name (example: input.txt): ";
     std::string filename;
-    std::getline(std::cin >> std::ws, filename);
+    std::cin >> filename;
 
+    // ---- load towers data and enemies from the file ----
     FileManager fileManager;
     if (!fileManager.LoadInputFile(filename, *this))
     {
@@ -131,41 +173,31 @@ void Battle::RunSimulation()
         return;
     }
 
+    // start random numbers 
     std::srand(static_cast<unsigned int>(std::time(0)));
-    GUI* pGUI = new GUI;
-    Point click;
 
-    pGUI->PrintMessage("Phase 1 ready. Click to start.");
-    pGUI->GetPointClicked(click);
+    GUI* pGUI = new GUI;       
 
     // Time starts at zero so enemies whose arrival time is zero are handled.
  // TEMP condition until IsGameOver() is written (Person B)
-    while ((!InactiveEnemies.isEmpty() || GetActiveCount() > 0)
-        && !BCastle.AreAllTowersDestroyed())
+    while (!IsGameOver())
     {
-        RunStep();                       // arrive + move + act + fire + collect killed
-        RefreshDrawingArray();
-        pGUI->DrawBattle(BEnemiesForDraw, EnemyCount);
-        PrintStatus(pGUI);
-
-        pGUI->GetPointClicked(click);    // wait for a click, then go to the next step
+        RunStep(pGUI);
         ++TimeStep;
     }
 
-    RefreshDrawingArray();
-    pGUI->DrawBattle(BEnemiesForDraw, EnemyCount);
-    std::ostringstream finalStatus;
-    int totalKilled = 0;
-    for (int region = A_REG; region <= D_REG; ++region)
-        totalKilled += KilledCount[region];
+    // the game is over: WIN / LOSS / DRAWN 
+    GameStatus status = GetGameStatus();
 
-    finalStatus << "Phase 1 complete | Total: " << TotalEnemies
-        << " | Killed: " << totalKilled;
-    pGUI->PrintMessage(finalStatus.str());
-    std::cout << "Phase 1 completed. Time steps: " << TimeStep << "\n";
+    //write the output file using status, GetKilledEnemies(), GetTotalEnemies()
+    
+    (void)status;     // when you write output file remove this line
 
     delete pGUI;
+    ClearAllEnemies();       
 }
+
+
 
 
 // move enemies whose arrival time came from Inactive to Active
@@ -173,15 +205,51 @@ void Battle::MoveArrivedEnemies()
 {
     Enemy* e;
 
-    // peek first, so we do not remove an enemy that did not arrive
     while (InactiveEnemies.peek(e) && e->GetArrivalTime() <= TimeStep)
     {
         InactiveEnemies.dequeue(e);
 
-        e->SetState(Active);                    // now it is active
-        ActiveEnemies[e->GetRegion()].insertEnd(e);   // list of its region
+        // if its tower is destroyed, it attacks the next alive region
+        REGION oldRegion = e->GetRegion();                       
+        if (BCastle.IsTowerDestroyed(oldRegion))                 
+        {
+            REGION newRegion = BCastle.GetNextAliveRegion(oldRegion);  
+            e->SetRegion(newRegion);                             
+        }
+        
+
+        e->SetState(Active);
+        ActiveEnemies[e->GetRegion()].insertEnd(e);
     }
 }
+
+
+
+
+
+// transport enemies to next alive region when their tower is destroyed
+void Battle::TransportEnemies()
+{
+    for (int r = 0; r < NoOfRegions; r++)
+    {
+        REGION from = (REGION)r;
+
+        if (!BCastle.IsTowerDestroyed(from))
+            continue;                              // tower alive, nothing to do
+
+        REGION to = BCastle.GetNextAliveRegion(from);
+        if (to == from)
+            continue;                              // all towers destroyed, skip
+
+        Enemy* e;
+        while (ActiveEnemies[from].removeFirst(e)) // take every enemy of this region
+        {
+            e->SetRegion(to);                        // distance stays the same
+            ActiveEnemies[to].insertEnd(e);
+        }
+    }
+}
+
 
 
 
@@ -194,8 +262,7 @@ void Battle::KillEnemy(Enemy* e)
     e->SetState(Killed);
     e->SetKilledTime(TimeStep);
 
-    // smallest kill time leaves first 
-   // smallest kill time leaves first, ties broken by the smallest first-shot delay
+    // smaller KTS leaves first, if equal then smaller FD
     KilledEnemies.insert(e, -(double)(TimeStep * 100000 + e->GetFD()));
 
     KilledCount[e->GetRegion()]++;             // per region
@@ -204,12 +271,10 @@ void Battle::KillEnemy(Enemy* e)
 
 
 
-
-
-
 // delete every enemy that Battle still owns 
 void Battle::ClearAllEnemies()
 {
+
     Enemy* e;
 
     // 1) enemies that never arrived
@@ -250,6 +315,59 @@ void Battle::MoveEnemies()
             p->getItem()->Move(TimeStep);
     }
 }
+
+
+// true when the simulation must stop (WIN or LOSS)
+bool Battle::IsGameOver() const
+{
+    // 1) no enemies left (nobody waiting, nobody fighting) => WIN
+    if (InactiveEnemies.isEmpty() && GetActiveCount() == 0)
+        return true;
+
+    // 2) all towers are destroyed => LOSS
+    if (BCastle.AreAllTowersDestroyed())
+        return true;
+
+    return false;
+}
+
+
+// total number of killed enemies in all regions
+int Battle::GetKilledTotal() const
+{
+    int total = 0;
+    for (int r = 0; r < NoOfRegions; r++)
+        total += KilledCount[r];
+    return total;
+}
+
+
+// WIN: all enemies killed, LOSS: all towers destroyed
+GameStatus Battle::GetGameStatus() const
+{
+    if (GetKilledTotal() == TotalEnemies)
+        return GAME_WIN;
+
+    if (BCastle.AreAllTowersDestroyed())
+        return GAME_LOSS;
+
+    return GAME_DRAWN;
+}
+
+
+// total number of enemies loaded from the input file
+int Battle::GetTotalEnemies() const
+{
+    return TotalEnemies;
+}
+
+// copy of the killed list; the caller can empty the copy
+PriorityQueue<Enemy*> Battle::GetKilledEnemies() const
+{
+    return KilledEnemies;                        // without & after here (PriorityQueue<Enemy*>), c++ create copy 
+}
+
+
 
 
 // every active enemy acts on the tower of its region:
@@ -301,14 +419,3 @@ void Battle::CollectKilledEnemies()
 }
 
 
-// one complete time step of the battle
-void Battle::RunStep()
-{
-    UpdateTowersFreeze();      // 1. towers frozen in the previous step are released
-    MoveEnemies();             // 2. old active enemies move
-    MoveArrivedEnemies();      // 3. new enemies arrive at distance 60 (they do not move on arrival)
-    EnemiesAct();              // 4. enemies attack / freeze / heal
-    TowersFire();              // 5. towers fire
-    CollectKilledEnemies();    // 6. dead enemies go to the killed list
-    // TransportEnemies();     // 7. Person B's function: uncomment after it is written
-}

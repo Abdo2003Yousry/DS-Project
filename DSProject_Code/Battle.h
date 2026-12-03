@@ -37,7 +37,6 @@ private:
     void MoveArrivedEnemies();
     int GetActiveCount() const;
     int CountActiveOfType(REGION region, enemyType type) const;
-    
     void RefreshDrawingArray();
     void PrintStatus(GUI* pGUI) const;
     void ClearAllEnemies();
@@ -63,12 +62,14 @@ public:
     void EnemiesAct();
     void TowersFire();
     void CollectKilledEnemies();
-    void RunStep();
+    void RunStep(GUI* pGUI);
 
     // Person B
     void TransportEnemies();
     bool IsGameOver() const;
     GameStatus GetGameStatus() const;
     int GetKilledTotal() const;
+    int GetTotalEnemies() const;
+    PriorityQueue<Enemy*> GetKilledEnemies() const;
     
 };
