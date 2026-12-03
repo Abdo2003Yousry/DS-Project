@@ -10,19 +10,19 @@
 //Sets the tower to default values (zero) until the real data arrives
 Tower::Tower()
 {
-	Region = A_REG;			    // region this tower protects
-	InitHealth = 0;		        // initial health
-	Health = 0;				    // current health
-	Power = 0;	    		    // TP from input file
+    Region = A_REG;			    // region this tower protects
+    InitHealth = 0;		        // initial health
+    Health = 0;				    // current health
+    Power = 0;	    		    // TP from input file
     MaxEnemies = 0;				// Maximum number of enemies attacked per time step
-	Frozen = false;			    // True while the tower is frozen
-	IceAccumulated = 0;		    // Ice thrown on the tower 
-	IceThreshold = 0;		    //Freeze when IceAccumulated reaches it
-	TotalDamage = 0;			// From fighters 
-	BulletShots = 0;			// Number of bullet fires
-	IceShots = 0;				// Number of ice fires
-    NextIceTime = 0;         
-	SetHealth(InitHealth);
+    Frozen = false;			    // True while the tower is frozen
+    IceAccumulated = 0;		    // Ice thrown on the tower 
+    IceThreshold = 0;		    //Freeze when IceAccumulated reaches it
+    TotalDamage = 0;			// From fighters 
+    BulletShots = 0;			// Number of bullet fires
+    IceShots = 0;				// Number of ice fires
+    NextIceTime = 0;
+    SetHealth(InitHealth);
 }
 
 //Receives the input file data (region, TH, N, TP) and stores it in the attributes. 
@@ -34,7 +34,7 @@ void Tower::SetData(REGION region, double TH, int N, double TP)
     Power = TP;
     InitHealth = TH;
     SetHealth(TH);
-    IceThreshold = 0.1 * TH; 
+    IceThreshold = 0.1 * TH;
     //freeze limit = 10% of initial health
     //tower freezes when accumulated ice reaches 10% of its initial health
 }
@@ -118,7 +118,7 @@ void Tower::ReceiveDamage(double d)
 {
     if (d > Health)     d = Health;   // damage cannot exceed the remaining health
     SetHealth(Health - d);
-    TotalDamage += d;
+    TotalDamage += d; // for output file
 }
 
 //Adds to the accumulated ice, and freezes the tower when the threshold is reached. 
@@ -149,7 +149,6 @@ void Tower::UpdateFreezeState()
 {
     Frozen = false;
 }
-////set freeze time = 3s
 
 
 //// Fire ////
@@ -267,13 +266,12 @@ void Tower::FireBullet(Enemy* e, int currentTime)
 
     double damage = (1.0 / e->GetDistance()) * Power * (1.0 / k);
 
-    e->SetFirstShotTime(currentTime);
     e->TakeDamage(damage, currentTime);
     BulletShots++;
 }
 
 //Computes the freeze duration, freezes the enemy, and records the first shot time
-//* freezeSteps = 3 if distance <= 10, otherwise 1 
+//// freezeSteps = 3 if distance <= 10, otherwise 1 
 void Tower::FireIce(Enemy* e, int currentTime)
 {
     int freezeSteps = 1;
