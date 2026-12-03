@@ -117,7 +117,7 @@ bool Tower::IsFrozen() const
 void Tower::ReceiveDamage(double d)
 {
     SetHealth(Health - d);
-    TotalDamage += d;
+    TotalDamage += d; // for output file
 }
 
 //Adds to the accumulated ice, and freezes the tower when the threshold is reached. 
