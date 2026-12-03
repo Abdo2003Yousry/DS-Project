@@ -419,3 +419,58 @@ void Battle::CollectKilledEnemies()
 }
 
 
+// ============================================================================
+//  PHASE 2 : RUN MODES
+// ============================================================================
+
+// SILENT MODE
+// Does ONE complete time step of the battle (arrive, move, act, fire, collect
+// killed enemies) and then moves the time forward by one.
+// There is no drawing and no waiting for a mouse click, so main can call this
+// function in a loop and finish the whole game very quickly.
+void Battle::StepOnce()
+{
+    UpdateTowersFreeze();
+    MoveEnemies();
+    MoveArrivedEnemies();
+    TransportEnemies();
+    EnemiesAct();
+    TowersFire();
+    CollectKilledEnemies();
+
+    RefreshDrawingArray();
+    ++TimeStep;
+}
+
+// INTERACTIVE MODE
+// Runs the whole battle with the GUI: after each time step the enemies are
+// drawn, the status bar is printed, and the program waits for a mouse click
+// before starting the next step.
+// It is the same loop as RunSimulation(), but it does NOT ask for the input
+// file name and does NOT load the file, because main and FileManager already
+// did that before calling this function.
+void Battle::RunInteractive()
+{
+    GUI* pGUI = new GUI;     // creates the window
+    Point click;             // stores the place where the user clicks
+
+    pGUI->PrintMessage("Ready. Click to start.");
+    pGUI->GetPointClicked(click);
+
+    // keep going while there are enemies (not arrived yet, or active)
+    // and at least one tower is still alive
+    while ((!InactiveEnemies.isEmpty() || GetActiveCount() > 0)
+        && !BCastle.AreAllTowersDestroyed())
+    {
+        RunStep(pGUI);       // one complete time step
+        ++TimeStep;
+    }
+
+    // the battle is over: draw the last state and tell the user
+    RefreshDrawingArray();
+    pGUI->DrawBattle(BEnemiesForDraw, EnemyCount);
+    pGUI->PrintMessage("Battle finished. Click to close the window.");
+    pGUI->GetPointClicked(click);
+
+    delete pGUI;     // closes the window
+}
