@@ -105,6 +105,7 @@ void Battle::PrintStatus(GUI* pGUI) const
             << " (Fighters: " << CountActiveOfType(r, Fighter_Type)
             << ", Healers: " << CountActiveOfType(r, Healer_Type)
             << ", Freezers: " << CountActiveOfType(r, Freezer_Type)
+            << ", Poisoners: " << CountActiveOfType(r, Poisoner_Type)
             << ") | Killed: " << KilledCount[region];
         lines[region + 1] = line.str();
     }
@@ -119,7 +120,7 @@ void Battle::RunStep(GUI* pGUI)
 {
     // 1. Release towers frozen in the previous step
     UpdateTowersFreeze();
-
+    ApplyTowersPoison();
     // 2. Move enemies that were already active
     MoveEnemies();
 
@@ -431,6 +432,7 @@ void Battle::CollectKilledEnemies()
 void Battle::StepOnce()
 {
     UpdateTowersFreeze();
+    ApplyTowersPoison();
     MoveEnemies();
     MoveArrivedEnemies();
     TransportEnemies();
@@ -473,4 +475,11 @@ void Battle::RunInteractive()
     pGUI->GetPointClicked(click);
 
     delete pGUI;     // closes the window
+}
+// called at the start of every time step:
+// every tower takes the damage of the poison that is still active on it
+void Battle::ApplyTowersPoison()
+{
+    for (int r = A_REG; r <= D_REG; ++r)
+        BCastle.GetTower(static_cast<REGION>(r))->ApplyPoison();
 }

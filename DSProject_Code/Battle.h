@@ -44,6 +44,7 @@ private:
 
 
     void KillEnemy(Enemy* e);
+    void ApplyTowersPoison();
 
 public:
     Battle();

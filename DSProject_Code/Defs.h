@@ -9,7 +9,9 @@
 #define MaxEnemyCount 300       // the maximum number of enemies the application can work on
 #define TowerInitHealth 200
 #define MaxIceWait 30           // max steps to wait between two ice fires of a tower
-
+#define PoisonDamageDivisor  3      // poison per step = (Power / Distance) / 3 (much weaker than a fighter shot)
+#define PoisonDuration       5      // time steps every poison shot lasts
+#define PoisonCapPercent     0.05   // poison damage per step can never exceed 5% of the tower's initial health
 
 //The four regions: A, B, C , and D
 enum REGION {	
@@ -39,7 +41,8 @@ enum enemyState {
 enum enemyType {
 	Fighter_Type,
 	Healer_Type,
-	Freezer_Type
+	Freezer_Type,
+	Poisoner_Type
 };
 
 
