@@ -22,6 +22,8 @@ Tower::Tower()
 	BulletShots = 0;			// Number of bullet fires
 	IceShots = 0;				// Number of ice fires
     NextIceTime = 0;         
+    for (int i = 0; i < PoisonDuration; i++)
+        PoisonSlots[i] = 0;
 	SetHealth(InitHealth);
 }
 
@@ -282,4 +284,51 @@ void Tower::FireIce(Enemy* e, int currentTime)
     e->SetFirstShotTime(currentTime);
     e->Freeze(freezeSteps, currentTime + 1);   // freeze starts from the next step
     IceShots++;
+}
+//// Poison ////
+
+//Called by the Poisoner. The new poison lasts PoisonDuration time steps
+//and is ADDED on top of any poison that is still active (stacking).
+//Like ice, it has no effect on a frozen tower
+void Tower::ReceivePoison(double poisonPerStep)
+{
+    if (Frozen || IsDestroyed())     return;
+
+    for (int i = 0; i < PoisonDuration; i++)
+        PoisonSlots[i] += poisonPerStep;
+}
+
+//Called once at the start of every time step by Battle.
+//Takes the poison damage of this step, then shifts the slots forward by one step
+void Tower::ApplyPoison()
+{
+    double damage = PoisonSlots[0];
+
+    for (int i = 0; i < PoisonDuration - 1; i++)    // shift: the oldest poison expires
+        PoisonSlots[i] = PoisonSlots[i + 1];
+    PoisonSlots[PoisonDuration - 1] = 0;
+
+    if (IsDestroyed())
+    {
+        for (int i = 0; i < PoisonDuration; i++)    // a destroyed tower has nothing to poison
+            PoisonSlots[i] = 0;
+        return;
+    }
+
+    //total poison per step can never exceed a percentage of the initial health
+    double cap = PoisonCapPercent * InitHealth;
+    if (damage > cap)
+        damage = cap;
+
+    if (damage > 0)
+        ReceiveDamage(damage);       // also adds to TotalDamage (used in the output file)
+}
+
+//Returns true while any poison is still active (used by the status bar)
+bool Tower::IsPoisoned() const
+{
+    for (int i = 0; i < PoisonDuration; i++)
+        if (PoisonSlots[i] > 0)
+            return true;
+    return false;
 }

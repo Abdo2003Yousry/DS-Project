@@ -21,7 +21,7 @@ private:
 	int BulletShots;		// Number of bullet fires
 	int IceShots;			// Number of ice fires
     int NextIceTime;        // time step when the next ice fire is allowed
-
+    double PoisonSlots[PoisonDuration];   // PoisonSlots[i] = poison damage the tower takes i time steps from now
     /*bool DecideFireType();
     double CalcPriority(Enemy* e, int currentTime) const;
     int SelectTargets(LinkedList<Enemy*>& active, Enemy* targets[], int currentTime);*/
@@ -52,6 +52,10 @@ public:
 
     //// Freeze ////
     void UpdateFreezeState();
+    //// Poison ////
+    void ReceivePoison(double poisonPerStep);
+    void ApplyPoison();
+    bool IsPoisoned() const;
 
     //// Attacking ////
     void Fire(LinkedList<Enemy*>& active, int currentTime);

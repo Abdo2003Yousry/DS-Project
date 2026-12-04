@@ -3,6 +3,7 @@
 #include "Enemies/Fighter.h"
 #include "Enemies/Healer.h"
 #include "Enemies/Freezer.h"
+#include "Enemies/Poisoner.h"
 
 #include <fstream>
 #include <iostream>
@@ -93,7 +94,7 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
         }
 
         const int region = CharToRegion(regionChar);
-        if (id < 0 || type < 1 || type > 3 || arrivalTime < 0 ||
+        if (id < 0 || type < 1 || type > 4 || arrivalTime < 0 ||
             health <= 0 || power < 0 || reloadPeriod < 0 || region < 0)
         {
             std::cerr << "Invalid data in enemy record ID " << id << ".\n";
@@ -120,7 +121,7 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
             return false;
         }
 
-        // create the correct derived enemy (type 1 fighter, 2 healer, 3 freezer)
+        // create the correct derived enemy (type 1 fighter, 2 healer, 3 freezer, 4 poisoner)
         REGION enemyRegion = static_cast<REGION>(region);
         color enemyColor = FIGHTER_CLR;
         Enemy* enemy = 0;
@@ -134,10 +135,16 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
             enemy = new Healer(enemyColor, enemyRegion, id, arrivalTime,
                 health, power, reloadPeriod);
         }
-        else
+        else if (type == 3)
         {
             enemyColor = FREEZER_CLR;
             enemy = new Freezer(enemyColor, enemyRegion, id, arrivalTime,
+                health, power, reloadPeriod);
+        }
+        else    // type 4
+        {
+            enemyColor = POISONER_CLR;
+            enemy = new Poisoner(enemyColor, enemyRegion, id, arrivalTime,
                 health, power, reloadPeriod);
         }
 
