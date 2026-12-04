@@ -10,6 +10,7 @@
 #define TowerInitHealth 200
 #define MaxIceWait 30           // max steps to wait between two ice fires of a tower
 
+
 //The four regions: A, B, C , and D
 enum REGION {	
 	A_REG,
@@ -50,8 +51,6 @@ enum MenuItem
 	MENU_LOAD,
 	MENU_EXIT,
 
-	//TODO: Add more items names here
-	//      for the 3 modes of the application
 				
 	MENU_ITM_COUNT	//no. of menu icons ==> This should be the last line in this enum
 };

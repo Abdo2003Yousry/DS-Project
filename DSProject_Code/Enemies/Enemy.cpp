@@ -16,7 +16,7 @@ Enemy::Enemy(color r_c, REGION r_region, int r_id, int r_arrivalTime,
 	Type = r_type;
 	ArrivalTime = r_arrivalTime;
 	ReloadPeriod = r_reloadPeriod;
-	LastActionTime = 0;
+	LastActionTime = r_arrivalTime - r_reloadPeriod - 1;   // so the enemy can act at its arrival step
 	FreezeEndTime = 0;
 	FirstShotTime = -1;
 	KilledTime = -1;
@@ -39,7 +39,7 @@ REGION Enemy::GetRegion() const
 
 
 
-// getter functions
+//getter functions
 int Enemy::GetDistance() const {
 	return Distance;
 }
@@ -74,11 +74,11 @@ int Enemy::GetReloadPeriod() const {
 enemyState Enemy::GetState() const {
 	return State;
 }
-int Enemy::GetNextActionTime() const {
-	return (LastActionTime + ReloadPeriod);
+int Enemy::GetNextActionTime() const {   //important
+	return (LastActionTime + ReloadPeriod + 1);
 }
 //setter functions 
-void Enemy::SetDistance(int d)
+void Enemy::SetDistance(int d)  // important // max = 60 and min 2 // instructions from pdf ###
 {
 	if (d >= MinDistance && d <= MaxDistance)
 		Distance = d;
@@ -113,9 +113,12 @@ void Enemy::SetState(enemyState state) {
 	State = state;
 }
 void Enemy::SetFirstShotTime(int time) {
-	FirstShotTime = time;
+	if (FirstShotTime == -1)      // record the first shot only once
+		FirstShotTime = time;
 }
-
+void Enemy::SetRegion(REGION r) {
+	Region = r;
+}
 void Enemy::SetKilledTime(int time) {
 	KilledTime = time;
 }
@@ -130,18 +133,23 @@ int Enemy::GetKD() const {
 int Enemy::GetLT() const {
 	return (GetFD() + GetKD());
 }
-void Enemy::DecrementDist() //
+void Enemy::DecrementDist() // important // call each time step by move //
 {
 	if (Distance > MinDistance)
 		Distance--;
 }
 // Movement
 void Enemy::Move(int currentTime) {
-	if (CanMove(currentTime)) {
-		DecrementDist();
-	}
-};
-bool Enemy::CanMove(int currentTime) const {
+	if (!CanMove(currentTime))
+		return;
+
+	// health below half: move one meter every 2 time steps
+	if (Health < OriginalHealth / 2 && (currentTime - ArrivalTime) % 2 != 0)
+		return;
+
+	DecrementDist();
+}
+bool Enemy::CanMove(int currentTime) const {//importNT // can not move if enemy is frozen 
 	if (IsFrozen(currentTime)) {
 		return false;
 	}
@@ -152,20 +160,20 @@ bool Enemy::CanMove(int currentTime) const {
 
 
 // Health
-void Enemy::TakeDamage(double damage, int currentTime) {
+void Enemy::TakeDamage(double damage, int currentTime) {// immmmportant
 	//called bt attack tower
 	if (!IsKilled()) {
 
 		// Record first hit time only once
-		if (FirstShotTime == 0) {
+		if (FirstShotTime == -1) {  //need for STATISTICS(KD & FD & LT)
 			SetFirstShotTime(currentTime);
 		}
 
 		SetHealth(GetHealth() - damage);
 
 		if (GetHealth() <= 0) {
-			SetHealth(0);
-			SetKilledTime(currentTime);
+			SetHealth(0); //the enemy is die
+			SetKilledTime(currentTime); //need for STATISTICS(KD & LT)
 		}
 	}
 }
@@ -177,30 +185,33 @@ bool Enemy::IsKilled() const {
 		return false;
 	}
 }
-void Enemy::Heal(double amount) {
+void Enemy::Heal(double amount) { // important // call by healer to oncrease health of emeny 
 	if (!IsKilled()) {
 		SetHealth(GetHealth() + amount);
 
-		if (GetHealth() > GetOriginalHealth()) {
+		if (GetHealth() > GetOriginalHealth()) {  // ÚáÔÇä áæ ÇáÒíÇÏå ÎáÊ ÕÍÊå ÇßÈÑ ãä ÇáãÚÊÇÏ æÏÇ ãíäÝÚÔ
 			SetHealth(GetOriginalHealth());
 		}
 	}
 }
 
 // Actions
-bool Enemy::CanAct(int currentTime) const {
+bool Enemy::CanAct(int currentTime) const { // important
+	if (IsFrozen(currentTime)) {
+		return false;
+	}
+
 	if (currentTime >= GetNextActionTime()) {
 		return true;
 	}
-	else {
-		return false;
-	}
+
+	return false;
 }
 void Enemy::UpdateNextActionTime(int currentTime) {
 	LastActionTime = currentTime;
 }
 // Freeze
-void Enemy::Freeze(int duration, int currentTime) {
+void Enemy::Freeze(int duration, int currentTime) {// important // call by freezer to freeze enmey
 	FreezeEndTime = currentTime + duration;
 }
 bool Enemy::IsFrozen(int currentTime) const {
