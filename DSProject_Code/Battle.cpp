@@ -10,6 +10,38 @@
 #include <ctime>     // time
 #include <sstream>
 
+// ---------------------------------------------------------------------------
+// Small helper functions used only inside this file (they are not part of Battle)
+// ---------------------------------------------------------------------------
+
+// Bonus: lets every low-health tower share health with the healthy towers
+// (the real work is done by Tower::ReconstructTowers)
+static void ReconstructAllTowers(Castle& castle)
+{
+    Tower* towers[NoOfRegions];
+    for (int r = A_REG; r <= D_REG; ++r)
+        towers[r] = castle.GetTower(static_cast<REGION>(r));
+
+    Tower::ReconstructTowers(towers, NoOfRegions);
+}
+
+// Copies the health of the 4 towers (A, B, C, D) into healths[] for the GUI
+static void GetTowerHealths(Castle& castle, double healths[])
+{
+    for (int r = A_REG; r <= D_REG; ++r)
+        healths[r] = castle.GetTowerHealth(static_cast<REGION>(r));
+}
+
+// The word that describes the game result
+static std::string GameStatusToText(GameStatus status)
+{
+    if (status == GAME_WIN)
+        return "WIN";
+    if (status == GAME_LOSS)
+        return "LOSS";
+    return "DRAWN";
+}
+
 Battle::Battle() : EnemyCount(0), TotalEnemies(0), TimeStep(0)
 {
     for (int i = 0; i < NoOfRegions; i++)
@@ -140,11 +172,17 @@ void Battle::RunStep(GUI* pGUI)
     // 7. Collect dead enemies
     CollectKilledEnemies();
 
+    // 7.5 Bonus: towers with low health (< 20%) take health from the healthy towers
+    ReconstructAllTowers(BCastle);
+
     // 8. Update the array of pointers used by the GUI
     RefreshDrawingArray();
 
-    // 9. Draw enemies and update the status bar
+    // 9. Draw enemies, write the words (time step + tower health) and update the status bar
     pGUI->DrawBattle(BEnemiesForDraw, EnemyCount);
+    double towerHealths[NoOfRegions];
+    GetTowerHealths(BCastle, towerHealths);
+    pGUI->DrawBattleInfo(TimeStep, towerHealths);
     PrintStatus(pGUI);
 
     // 10. Wait for a mouse click to proceed to the next step
@@ -154,7 +192,7 @@ void Battle::RunStep(GUI* pGUI)
 // main function: load the file, repeat time steps, then finish
 void Battle::RunSimulation()
 {
-    
+
     std::cout << "===== Castle Battle - Phase 2 =====\n";
     std::cout << "Enter input file name (example: input.txt): ";
     std::string filename;
@@ -177,7 +215,7 @@ void Battle::RunSimulation()
     // start random numbers 
     std::srand(static_cast<unsigned int>(std::time(0)));
 
-    GUI* pGUI = new GUI;       
+    GUI* pGUI = new GUI;
 
     // Time starts at zero so enemies whose arrival time is zero are handled.
  // TEMP condition until IsGameOver() is written (Person B)
@@ -191,11 +229,11 @@ void Battle::RunSimulation()
     GameStatus status = GetGameStatus();
 
     //write the output file using status, GetKilledEnemies(), GetTotalEnemies()
-    
+
     (void)status;     // when you write output file remove this line
 
     delete pGUI;
-    ClearAllEnemies();       
+    ClearAllEnemies();
 }
 
 
@@ -211,13 +249,13 @@ void Battle::MoveArrivedEnemies()
         InactiveEnemies.dequeue(e);
 
         // if its tower is destroyed, it attacks the next alive region
-        REGION oldRegion = e->GetRegion();                       
-        if (BCastle.IsTowerDestroyed(oldRegion))                 
+        REGION oldRegion = e->GetRegion();
+        if (BCastle.IsTowerDestroyed(oldRegion))
         {
-            REGION newRegion = BCastle.GetNextAliveRegion(oldRegion);  
-            e->SetRegion(newRegion);                             
+            REGION newRegion = BCastle.GetNextAliveRegion(oldRegion);
+            e->SetRegion(newRegion);
         }
-        
+
 
         e->SetState(Active);
         ActiveEnemies[e->GetRegion()].insertEnd(e);
@@ -439,6 +477,7 @@ void Battle::StepOnce()
     EnemiesAct();
     TowersFire();
     CollectKilledEnemies();
+    ReconstructAllTowers(BCastle);   // bonus: low-health towers take health from the healthy ones
 
     RefreshDrawingArray();
     ++TimeStep;
@@ -468,10 +507,18 @@ void Battle::RunInteractive()
         ++TimeStep;
     }
 
-    // the battle is over: draw the last state and tell the user
+    // the battle is over: draw the last state, write the words and the final result
     RefreshDrawingArray();
     pGUI->DrawBattle(BEnemiesForDraw, EnemyCount);
-    pGUI->PrintMessage("Battle finished. Click to close the window.");
+
+    double towerHealths[NoOfRegions];
+    GetTowerHealths(BCastle, towerHealths);
+    int lastStep = (TimeStep > 0) ? TimeStep - 1 : 0;     // TimeStep was increased after the last step
+    pGUI->DrawBattleInfo(lastStep, towerHealths);
+
+    GameStatus status = GetGameStatus();
+    pGUI->DrawGameResult(status);                          // big WIN / LOSS banner
+    pGUI->PrintMessage("Game is " + GameStatusToText(status) + ". Click to close the window.");
     pGUI->GetPointClicked(click);
 
     delete pGUI;     // closes the window

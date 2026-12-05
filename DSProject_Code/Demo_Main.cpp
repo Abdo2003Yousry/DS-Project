@@ -2,6 +2,7 @@
 #include "FileManager.h"
 
 #include <iostream>
+#include <fstream>   // ifstream (to read the output file back)
 #include <string>
 #include <cstdlib>   // srand
 #include <ctime>     // time
@@ -73,6 +74,28 @@ void PrintResult(Battle& game, const FileManager& fileManager)
 }
 
 // ----------------------------------------------------------------------------
+// Reads the output file back and prints all its lines in the console (cmd),
+// so the user can see the results without opening the file.
+// ----------------------------------------------------------------------------
+void PrintOutputFileInConsole(const std::string& filename)
+{
+    std::ifstream in(filename.c_str());
+    if (!in.is_open())
+    {
+        std::cout << "Could not open " << filename << " to print it.\n";
+        return;
+    }
+
+    std::cout << "\n========== Content of " << filename << " ==========\n";
+
+    std::string line;
+    while (std::getline(in, line))      // read the file line by line
+        std::cout << line << "\n";
+
+    std::cout << "==========================================\n";
+}
+
+// ----------------------------------------------------------------------------
 // main
 //   1) ask for the mode, the input file name and the output file name
 //   2) load the input file
@@ -123,7 +146,10 @@ int main()
     // 4) write the output file (must be done BEFORE deleting the battle,
     //    because the battle deletes the enemies)
     if (fileManager.SaveOutputFile(outputName, *game))
+    {
         std::cout << "Output file saved: " << outputName << "\n";
+        PrintOutputFileInConsole(outputName);    // also show the file content in the console
+    }
     else
         std::cout << "Could not save the output file.\n";
 

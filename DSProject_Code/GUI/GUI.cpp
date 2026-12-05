@@ -3,15 +3,15 @@
 //////////////////////////////////////////////////////////////////////////////////////////
 GUI::GUI()
 {
-	pWind = new window(WindWidth+15,WindHeight,0,0);
+	pWind = new window(WindWidth + 15, WindHeight, 0, 0);
 	pWind->ChangeTitle("The Castle Game");
 
-	
+
 
 	ClearStatusBar();
 	ClearBattleArea();
 	DrawCastle();
-	
+
 }
 //////////////////////////////////////////////////////////////////////////////////////////
 GUI::~GUI()
@@ -23,27 +23,27 @@ GUI::~GUI()
 // ================================== INPUT FUNCTIONS ====================================
 //////////////////////////////////////////////////////////////////////////////////////////
 
-void GUI::GetPointClicked(Point &P) const
+void GUI::GetPointClicked(Point& P) const
 {
 	pWind->WaitMouseClick(P.x, P.y);	//Wait for mouse click
 }
 //////////////////////////////////////////////////////////////////////////////////////////
-string GUI::GetString() const 
+string GUI::GetString() const
 {
 	string Label;
 	char Key;
-	while(1)
+	while (1)
 	{
 		pWind->WaitKeyPress(Key);
-		if(Key == 27 )	//ESCAPE key is pressed
+		if (Key == 27)	//ESCAPE key is pressed
 			return "";	//returns nothing as user has cancelled label
-		if(Key == 13 )	//ENTER key is pressed
+		if (Key == 13)	//ENTER key is pressed
 			return Label;
-		if((Key == 8) && (Label.size() >= 1))	//BackSpace is pressed
-			Label.resize(Label.size() -1 );			
+		if ((Key == 8) && (Label.size() >= 1))	//BackSpace is pressed
+			Label.resize(Label.size() - 1);
 		else
 			Label += Key;
-		
+
 		PrintMessage(Label);
 	}
 }
@@ -55,11 +55,11 @@ string GUI::GetString() const
 void GUI::PrintMessage(string msg) const	//Prints a message on status bar
 {
 	ClearStatusBar();	//First clear the status bar
-	
+
 	pWind->SetPen(DARKRED);
-	pWind->SetFont(18, BOLD , BY_NAME, "Arial");   
-	pWind->DrawString(10, WindHeight - (int) (StatusBarHeight/1.5), msg); // You may need to change these coordinates later 
-	                                                                      // to be able to write multi-line
+	pWind->SetFont(18, BOLD, BY_NAME, "Arial");
+	pWind->DrawString(10, WindHeight - (int)(StatusBarHeight / 1.5), msg); // You may need to change these coordinates later 
+	// to be able to write multi-line
 }
 //////////////////////////////////////////////////////////////////////////////////////////
 // Prints one text line per array element inside the status bar
@@ -80,7 +80,7 @@ void GUI::PrintStatusLines(const string lines[], int count) const
 void GUI::DrawString(const int iX, const int iY, const string Text)
 {
 	pWind->SetPen(DARKRED);
-	pWind->SetFont(18, BOLD , BY_NAME, "Arial");   
+	pWind->SetFont(18, BOLD, BY_NAME, "Arial");
 	pWind->DrawString(iX, iY, Text);
 }
 //////////////////////////////////////////////////////////////////////////////////////////
@@ -91,7 +91,7 @@ void GUI::DrawMenu() const
 	//Below is one possible way
 
 	//First prepare List of images for each menu item
-	//To control the order of these images in the menu, 
+	//To control the order of these images in the menu,
 	//reoder them in enum MenuItem
 	string MenuItemImages[MENU_ITM_COUNT];
 
@@ -110,7 +110,7 @@ void GUI::DrawMenu() const
 
 	//Draw a line under the menu bar
 	pWind->SetPen(BROWN, 3);
-	pWind->DrawLine(0, MenuBarHeight, WindWidth, MenuBarHeight);	
+	pWind->DrawLine(0, MenuBarHeight, WindWidth, MenuBarHeight);
 
 }
 */
@@ -119,10 +119,10 @@ void GUI::ClearStatusBar() const
 {
 	pWind->SetPen(WHITE, 3);
 	pWind->SetBrush(WHITE);
-	pWind->DrawRectangle(0, WindHeight - StatusBarHeight , WindWidth, WindHeight);	
+	pWind->DrawRectangle(0, WindHeight - StatusBarHeight, WindWidth, WindHeight);
 
 	pWind->SetPen(BROWN, 3);
-	pWind->DrawLine(0, WindHeight - StatusBarHeight , WindWidth, WindHeight - StatusBarHeight);	
+	pWind->DrawLine(0, WindHeight - StatusBarHeight, WindWidth, WindHeight - StatusBarHeight);
 }
 ///////////////////////////////////////////////////////////////////////////////////
 void GUI::ClearBattleArea() const
@@ -145,40 +145,40 @@ void GUI::DrawCastle() const
 	// 2- Drawing the 2 brown crossed lines (for making 4 regions)
 	pWind->SetPen(BROWN, 3);
 	pWind->DrawLine(0, YHalfBattleArea, WindWidth, YHalfBattleArea);
-	pWind->DrawLine(WindWidth/2, MenuBarHeight, WindWidth/2, WindHeight-StatusBarHeight);
+	pWind->DrawLine(WindWidth / 2, MenuBarHeight, WindWidth / 2, WindHeight - StatusBarHeight);
 
 	// 3- Drawing the 2 white crossed lines (inside the castle)
 	pWind->SetPen(WHITE);
-	pWind->DrawLine(WindWidth/2, YHalfBattleArea - CastleWidth/2, WindWidth/2, YHalfBattleArea + CastleWidth/2);
-	pWind->DrawLine(WindWidth/2 - CastleWidth/2, YHalfBattleArea, WindWidth/2 + CastleWidth/2, YHalfBattleArea);
+	pWind->DrawLine(WindWidth / 2, YHalfBattleArea - CastleWidth / 2, WindWidth / 2, YHalfBattleArea + CastleWidth / 2);
+	pWind->DrawLine(WindWidth / 2 - CastleWidth / 2, YHalfBattleArea, WindWidth / 2 + CastleWidth / 2, YHalfBattleArea);
 
 	// 4- Drawing the 4 white squares inside the castle (one for each tower)
 	pWind->SetPen(WHITE);
 	pWind->SetBrush(WHITE);
-	pWind->DrawRectangle(CastleStartX + L/3, CastleStartY + L/3, CastleStartX + 2*L/3, CastleStartY + 2*L/3);
-	pWind->DrawRectangle(CastleStartX + L/3, CastleEndY - L/3, CastleStartX + 2*L/3, CastleEndY - 2*L/3);
-	pWind->DrawRectangle(CastleEndX - 2*L/3, CastleStartY + L/3, CastleEndX - L/3, CastleStartY + 2*L/3);
-	pWind->DrawRectangle(CastleEndX - 2*L/3, CastleEndY - L/3, CastleEndX - L/3, CastleEndY - 2*L/3);
+	pWind->DrawRectangle(CastleStartX + L / 3, CastleStartY + L / 3, CastleStartX + 2 * L / 3, CastleStartY + 2 * L / 3);
+	pWind->DrawRectangle(CastleStartX + L / 3, CastleEndY - L / 3, CastleStartX + 2 * L / 3, CastleEndY - 2 * L / 3);
+	pWind->DrawRectangle(CastleEndX - 2 * L / 3, CastleStartY + L / 3, CastleEndX - L / 3, CastleStartY + 2 * L / 3);
+	pWind->DrawRectangle(CastleEndX - 2 * L / 3, CastleEndY - L / 3, CastleEndX - L / 3, CastleEndY - 2 * L / 3);
 
 	// 5- Writing the letter of each region (A, B, C, D)
 	pWind->SetPen(BROWN);
-	pWind->SetFont(25, BOLD , BY_NAME, "Arial");
-	pWind->DrawString(CastleStartX + 0.44*L, CastleStartY + 5*L/12, "A");
-	pWind->DrawString(CastleStartX + 0.44*L, YHalfBattleArea + 5*L/12, "D");
-	pWind->DrawString(WindWidth/2 + 0.44*L, CastleStartY + 5*L/12, "B");
-	pWind->DrawString(WindWidth/2 + 0.44*L, YHalfBattleArea + 5*L/12, "C");
+	pWind->SetFont(25, BOLD, BY_NAME, "Arial");
+	pWind->DrawString(CastleStartX + 0.44 * L, CastleStartY + 5 * L / 12, "A");
+	pWind->DrawString(CastleStartX + 0.44 * L, YHalfBattleArea + 5 * L / 12, "D");
+	pWind->DrawString(WindWidth / 2 + 0.44 * L, CastleStartY + 5 * L / 12, "B");
+	pWind->DrawString(WindWidth / 2 + 0.44 * L, YHalfBattleArea + 5 * L / 12, "C");
 
 	// 6- Drawing the 2 vertical brown lines at distance 60
 	// that is because some rounding errors may occur if you choose another width and height for the window
 	// so we draw 2 vertical lines at distance 60 to mark it
 	pWind->SetPen(BROWN);
-	pWind->DrawLine(CastleStartX - MaxDistance*EnemyWidth - MaxDistance -1, MenuBarHeight,
-		CastleStartX - MaxDistance*EnemyWidth - MaxDistance -1, WindHeight-StatusBarHeight);
-	pWind->DrawLine(CastleEndX + MaxDistance*EnemyWidth + MaxDistance +1, MenuBarHeight,
-		CastleEndX + MaxDistance*EnemyWidth + MaxDistance +1, WindHeight-StatusBarHeight);
+	pWind->DrawLine(CastleStartX - MaxDistance * EnemyWidth - MaxDistance - 1, MenuBarHeight,
+		CastleStartX - MaxDistance * EnemyWidth - MaxDistance - 1, WindHeight - StatusBarHeight);
+	pWind->DrawLine(CastleEndX + MaxDistance * EnemyWidth + MaxDistance + 1, MenuBarHeight,
+		CastleEndX + MaxDistance * EnemyWidth + MaxDistance + 1, WindHeight - StatusBarHeight);
 }
 //////////////////////////////////////////////////////////////////////////////////////////
-void GUI::DrawEnemy(const Enemy & E, int YPos) const       // It's a private function
+void GUI::DrawEnemy(const Enemy& E, int YPos) const       // It's a private function
 {
 	color clr = E.GetColor();
 	REGION Region = E.GetRegion();
@@ -190,28 +190,28 @@ void GUI::DrawEnemy(const Enemy & E, int YPos) const       // It's a private fun
 	switch (Region)
 	{
 	case A_REG:
-		refX = (WindWidth/2 - CastleWidth/2);
-		refY = YHalfBattleArea- 1 - EnemyWidth; //
-		x = refX - Distance*EnemyWidth - Distance; //(Distance)
-		y = refY - YPos*EnemyHeight - YPos; // YPos
+		refX = (WindWidth / 2 - CastleWidth / 2);
+		refY = YHalfBattleArea - 1 - EnemyWidth; //
+		x = refX - Distance * EnemyWidth - Distance; //(Distance)
+		y = refY - YPos * EnemyHeight - YPos; // YPos
 		break;
 	case B_REG:
-		refX = (WindWidth/2 + CastleWidth/2);
-		refY = YHalfBattleArea- 1 - EnemyWidth; //
-		x = refX + (Distance-1)*EnemyWidth + Distance; //(Distance)
-		y = refY - YPos*EnemyHeight - YPos; // YPos
+		refX = (WindWidth / 2 + CastleWidth / 2);
+		refY = YHalfBattleArea - 1 - EnemyWidth; //
+		x = refX + (Distance - 1) * EnemyWidth + Distance; //(Distance)
+		y = refY - YPos * EnemyHeight - YPos; // YPos
 		break;
 	case C_REG:
-		refX = (WindWidth/2 + CastleWidth/2);
+		refX = (WindWidth / 2 + CastleWidth / 2);
 		refY = YHalfBattleArea + 2 + EnemyWidth; //
-		x = refX + (Distance-1)*EnemyWidth + Distance; //(Distance)
-		y = refY + (YPos-1)*EnemyHeight + YPos; // YPos
+		x = refX + (Distance - 1) * EnemyWidth + Distance; //(Distance)
+		y = refY + (YPos - 1) * EnemyHeight + YPos; // YPos
 		break;
 	case D_REG:
-		refX = (WindWidth/2 - CastleWidth/2);
+		refX = (WindWidth / 2 - CastleWidth / 2);
 		refY = YHalfBattleArea + 2 + EnemyWidth; //
-		x = refX - Distance*EnemyWidth - Distance; //(Distance)
-		y = refY + (YPos-1)*EnemyHeight + YPos; // YPos
+		x = refX - Distance * EnemyWidth - Distance; //(Distance)
+		y = refY + (YPos - 1) * EnemyHeight + YPos; // YPos
 		break;
 	default:
 		break;
@@ -231,37 +231,37 @@ void GUI::DrawEnemy(const Enemy & E, int YPos) const       // It's a private fun
 void GUI::DrawEnemies(Enemy* enemies[], int size) const
 {
 	//draw enemies at each region 
-	for(int region = A_REG; region <= D_REG; region++)
+	for (int region = A_REG; region <= D_REG; region++)
 	{
 		int CountEnemies = 0;	// count Enemies at the same distance to draw them vertically if they are <= 15 enemy 
-		                        // else print number of enemy in the region
-		bool draw=true;
-		for(int distance = MaxDistance ; distance >= MinDistance ; distance--)
+		// else print number of enemy in the region
+		bool draw = true;
+		for (int distance = MaxDistance; distance >= MinDistance; distance--)
 		{
 			CountEnemies = 0;
 
-			for(int i = 0 ; i < size ; i++)
-			{	
-				if(enemies[i]->GetDistance() == distance && enemies[i]->GetRegion() == region)
+			for (int i = 0; i < size; i++)
+			{
+				if (enemies[i]->GetDistance() == distance && enemies[i]->GetRegion() == region)
 				{
 					CountEnemies++;
 				}
 			}
-			if(CountEnemies > 15)
+			if (CountEnemies > 15)
 			{
-				draw=false;
+				draw = false;
 				break;
 			}
 		}
-		if(draw)
+		if (draw)
 		{
-			for( int distance = MaxDistance ; distance > 1 ; distance-- )
+			for (int distance = MaxDistance; distance > 1; distance--)
 			{
-				CountEnemies=0;
+				CountEnemies = 0;
 
-				for(int i = 0 ; i < size ; i++)
-				{	
-					if(enemies[i]->GetDistance() == distance && enemies[i]->GetRegion() == region)
+				for (int i = 0; i < size; i++)
+				{
+					if (enemies[i]->GetDistance() == distance && enemies[i]->GetRegion() == region)
 					{
 						DrawEnemy(*(enemies[i]), CountEnemies + 1);
 						CountEnemies++;
@@ -271,17 +271,98 @@ void GUI::DrawEnemies(Enemy* enemies[], int size) const
 		}
 		else // print message maximum reached in this region
 		{
-			PrintMessage("Cannot Draw Enemies of region " + to_string(region+1) + 
+			PrintMessage("Cannot Draw Enemies of region " + to_string(region + 1) +
 				"! More than" + to_string(MaxVerticalEnemies) + " enemies are in the same region and distance..");
 			Sleep(1000); // because may be more than one region has drawing overflow
 		}
 	}
 }
 
-void GUI::DrawBattle(Enemy* enemies[],int size) const
+void GUI::DrawBattle(Enemy* enemies[], int size) const
 {
 	ClearBattleArea();
 	DrawCastle();
 	DrawEnemies(enemies, size);
 }
 
+//////////////////////////////////////////////////////////////////////////////////////////
+// Writes words on the battle area (call it AFTER DrawBattle, because DrawBattle
+// clears the battle area first)
+void GUI::DrawBattleInfo(int timeStep, const double towerHealth[]) const
+{
+	// ---- 1) the time step, in the top-left corner of the battle area ----
+	pWind->SetPen(DARKRED);
+	pWind->SetFont(20, BOLD, BY_NAME, "Arial");
+	pWind->DrawString(10, MenuBarHeight + 5, "Time Step: " + to_string(timeStep));
+
+	// ---- 2) the health of each tower, written inside the castle (white words on brown) ----
+	pWind->SetPen(WHITE);
+	pWind->SetFont(14, BOLD, BY_NAME, "Arial");
+
+	int L = CastleWidth / 2;
+	int leftX = CastleStartX + L / 3 - 4;     // x of the words of towers A and D
+	int rightX = CastleEndX - 2 * L / 3 - 4;     // x of the words of towers B and C
+	int topY = CastleStartY + 8;           // y of the words of towers A and B (above their squares)
+	int bottomY = CastleEndY - 26;            // y of the words of towers C and D (below their squares)
+
+	for (int i = 0; i < NoOfRegions; i++)
+	{
+		// the words to write: the health, or DESTROYED if the tower is dead
+		string text;
+		if (towerHealth[i] <= 0)
+			text = "DESTROYED";
+		else
+			text = "HP: " + to_string((int)(towerHealth[i] + 0.5));   // rounded to a whole number
+
+		// choose the place according to the region
+		int x, y;
+		switch (i)
+		{
+		case A_REG: x = leftX;  y = topY;    break;
+		case B_REG: x = rightX; y = topY;    break;
+		case C_REG: x = rightX; y = bottomY; break;
+		default:    x = leftX;  y = bottomY; break;   // D_REG
+		}
+
+		pWind->DrawString(x, y, text);
+	}
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////
+// Draws a big banner with the final result of the game, at the top-middle of the battle area
+void GUI::DrawGameResult(GameStatus status) const
+{
+	// choose the words and the color of the result
+	string text;
+	color clr;
+	if (status == GAME_WIN)
+	{
+		text = "YOU WIN!";
+		clr = DARKGREEN;
+	}
+	else if (status == GAME_LOSS)
+	{
+		text = "YOU LOSE!";
+		clr = RED;
+	}
+	else
+	{
+		text = "GAME DRAWN";
+		clr = BLUE;
+	}
+
+	// the banner (a white rectangle with a colored border)
+	int left = WindWidth / 2 - 200;
+	int right = WindWidth / 2 + 200;
+	int top = MenuBarHeight + 10;
+	int bottom = MenuBarHeight + 80;
+	pWind->SetPen(clr, 4);
+	pWind->SetBrush(WHITE);
+	pWind->DrawRectangle(left, top, right, bottom);
+
+	// the words, roughly centered (each letter is about 24 pixels wide at this font size)
+	int textX = WindWidth / 2 - (int)text.size() * 12;
+	pWind->SetPen(clr);
+	pWind->SetFont(40, BOLD, BY_NAME, "Arial");
+	pWind->DrawString(textX, top + 12, text);
+}
