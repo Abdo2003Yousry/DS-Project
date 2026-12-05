@@ -184,8 +184,10 @@ void Battle::RunStep(GUI* pGUI)
     GetTowerHealths(BCastle, towerHealths);
     pGUI->DrawBattleInfo(TimeStep, towerHealths);
     PrintStatus(pGUI);
+    pGUI->DrawRunningMessage("Draw");     // shown until the game ends
+    // (after PrintStatus, because it clears the status bar)
 
-    // 10. Wait for a mouse click to proceed to the next step
+// 10. Wait for a mouse click to proceed to the next step
     Point click;
     pGUI->GetPointClicked(click);
 }
@@ -517,8 +519,8 @@ void Battle::RunInteractive()
     pGUI->DrawBattleInfo(lastStep, towerHealths);
 
     GameStatus status = GetGameStatus();
-    pGUI->DrawGameResult(status);                          // big WIN / LOSS banner
     pGUI->PrintMessage("Game is " + GameStatusToText(status) + ". Click to close the window.");
+    pGUI->DrawGameResult(status);                          // big WIN / LOSS words (after PrintMessage, because it clears the status bar)
     pGUI->GetPointClicked(click);
 
     delete pGUI;     // closes the window

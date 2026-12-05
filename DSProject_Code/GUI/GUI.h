@@ -56,6 +56,8 @@ private:
 	// to point to the current active enemies 
 	// then pass the pointers list to this function
 
+	void DrawStatusBox(const string& text, const color& clr, int fontSize) const;
+	// writes words in the right part of the status bar
 	void ClearStatusBar() const;    // clears the status bar
 	void ClearBattleArea() const;	// clears the Battle area from all drawn enemies
 
@@ -80,7 +82,12 @@ public:
 	// towerHealth[] has 4 values in the order A, B, C, D.
 	void DrawBattleInfo(int timeStep, const double towerHealth[]) const;
 
-	// Writes the final result of the game (WIN / LOSS / DRAWN) as a big banner
+	// Writes a message in the box at the right side of the status bar while the game is running
+	// (the final result is drawn in the same box when the game ends).
+	// IMPORTANT: call it AFTER PrintStatusLines/PrintMessage, because they clear the status bar
+	void DrawRunningMessage(const string& msg) const;
+
+	// Writes the final result of the game (WIN / LOSS / DRAWN) in the same box
+	// (also call it AFTER PrintMessage)
 	void DrawGameResult(GameStatus status) const;
 };
-

@@ -6,6 +6,7 @@
 #include <string>
 #include <cstdlib>   // srand
 #include <ctime>     // time
+using namespace std;
 
 // In silent mode we must stop the game even if it never ends by itself
 // (example: the enemies cannot kill the towers and the towers cannot kill them).
@@ -18,23 +19,23 @@ const int MaxExtraSteps = 5000;
 // ----------------------------------------------------------------------------
 int AskForMode()
 {
-    std::string answer;
+    string answer;
 
     while (true)
     {
-        std::cout << "========== Castle Battle ==========\n";
-        std::cout << "Choose the program mode:\n";
-        std::cout << "  1 - Interactive mode (play: watch the battle step by step)\n";
-        std::cout << "  2 - Silent mode      (no drawing, only the output file)\n";
-        std::cout << "Your choice: ";
-        std::getline(std::cin >> std::ws, answer);
+        cout << "========== Castle Battle ==========\n";
+        cout << "Choose the program mode:\n";
+        cout << "  1 - Interactive mode (play: watch the battle step by step)\n";
+        cout << "  2 - Silent mode      (no drawing, only the output file)\n";
+        cout << "Your choice: ";
+        getline(std::cin >> std::ws, answer);
 
         if (answer == "1")
             return 1;
         if (answer == "2")
             return 2;
 
-        std::cout << "Please type 1 or 2.\n\n";   // wrong input, ask again
+        cout << "Please type 1 or 2.\n\n";   // wrong input, ask again
     }
 }
 
@@ -54,7 +55,7 @@ void RunSilentMode(Battle& game, const FileManager& fileManager)
         steps++;
     }
 
-    std::cout << "Silent simulation finished after " << steps << " time steps.\n";
+    cout << "Silent simulation finished after " << steps << " time steps.\n";
 }
 
 // ----------------------------------------------------------------------------
@@ -66,11 +67,11 @@ void PrintResult(Battle& game, const FileManager& fileManager)
     GameStatus status = fileManager.CalculateGameStatus(game);
 
     if (status == GAME_WIN)
-        std::cout << "Game is WIN\n";
+        cout << "Game is WIN\n";
     else if (status == GAME_LOSS)
-        std::cout << "Game is LOSS\n";
+        cout << "Game is LOSS\n";
     else
-        std::cout << "Game is DRAWN\n";
+        cout << "Game is DRAWN\n";
 }
 
 // ----------------------------------------------------------------------------
@@ -79,20 +80,20 @@ void PrintResult(Battle& game, const FileManager& fileManager)
 // ----------------------------------------------------------------------------
 void PrintOutputFileInConsole(const std::string& filename)
 {
-    std::ifstream in(filename.c_str());
+    ifstream in(filename.c_str());
     if (!in.is_open())
     {
         std::cout << "Could not open " << filename << " to print it.\n";
         return;
     }
 
-    std::cout << "\n========== Content of " << filename << " ==========\n";
+    cout << "\n========== Content of " << filename << " ==========\n";
 
-    std::string line;
+    string line;
     while (std::getline(in, line))      // read the file line by line
         std::cout << line << "\n";
 
-    std::cout << "==========================================\n";
+      cout << "==========================================\n";
 }
 
 // ----------------------------------------------------------------------------
@@ -107,16 +108,16 @@ int main()
     // 1) questions to the user
     int mode = AskForMode();
 
-    std::string inputName;
-    std::cout << "Enter the input file name (example: input.txt): ";
-    std::getline(std::cin >> std::ws, inputName);
+    string inputName;
+    cout << "Enter the input file name (example: input.txt): ";
+    getline(cin >> ws, inputName);
 
-    std::string outputName;
-    std::cout << "Enter the output file name (example: output.txt): ";
-    std::getline(std::cin >> std::ws, outputName);
+    string outputName;
+    cout << "Enter the output file name (example: output.txt): ";
+    getline(cin >> ws, outputName);
 
     // the towers use random numbers (ice fires), so start the random generator
-    std::srand(static_cast<unsigned int>(std::time(0)));
+    srand(static_cast<unsigned int>(time(0)));
 
     Battle* game = new Battle;
     FileManager fileManager;
@@ -124,13 +125,13 @@ int main()
     // 2) load the input file
     if (!fileManager.LoadInputFile(inputName, *game))
     {
-        std::cout << "Input loading failed. Program stopped.\n";
+       cout << "Input loading failed. Program stopped.\n";
         delete game;
         return 1;
     }
     if (fileManager.GetEnemyTotal() == 0)
     {
-        std::cout << "The input file contains no enemies.\n";
+        cout << "The input file contains no enemies.\n";
         delete game;
         return 1;
     }
@@ -147,11 +148,11 @@ int main()
     //    because the battle deletes the enemies)
     if (fileManager.SaveOutputFile(outputName, *game))
     {
-        std::cout << "Output file saved: " << outputName << "\n";
+        cout << "Output file saved: " << outputName << "\n";
         PrintOutputFileInConsole(outputName);    // also show the file content in the console
     }
     else
-        std::cout << "Could not save the output file.\n";
+        cout << "Could not save the output file.\n";
 
     delete game;
     return 0;

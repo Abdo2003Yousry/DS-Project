@@ -329,40 +329,38 @@ void GUI::DrawBattleInfo(int timeStep, const double towerHealth[]) const
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
-// Draws a big banner with the final result of the game, at the top-middle of the battle area
+// Writes words (without any frame) in the empty right part of the status bar.
+// The words are roughly centered (each letter is about 0.45 * fontSize pixels wide).
+void GUI::DrawStatusBox(const string& text, const color& clr, int fontSize) const
+{
+	// place of the words inside the status bar (the empty area at the right)
+	const int left = 750, right = 1150;
+	const int top = WindHeight - StatusBarHeight + 20;     // 20 pixels under the status bar line
+
+	// the words (no box is drawn around them)
+	int textWidth = (int)(text.size() * fontSize * 0.45);
+	int textX = (left + right) / 2 - textWidth / 2;
+	int textY = top + (100 - fontSize) / 2 - 4;
+	pWind->SetPen(clr);
+	pWind->SetFont(fontSize, BOLD, BY_NAME, "Arial");
+	pWind->DrawString(textX, textY, text);
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////
+// Message shown while the game is running (example: "Draw")
+void GUI::DrawRunningMessage(const string& msg) const
+{
+	DrawStatusBox(msg, DARKBLUE, 20);
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////
+// Final result of the game: WIN (green) / LOSS (red) / DRAWN (blue)
 void GUI::DrawGameResult(GameStatus status) const
 {
-	// choose the words and the color of the result
-	string text;
-	color clr;
 	if (status == GAME_WIN)
-	{
-		text = "YOU WIN!";
-		clr = DARKGREEN;
-	}
+		DrawStatusBox("YOU WIN!", DARKGREEN, 28);
 	else if (status == GAME_LOSS)
-	{
-		text = "YOU LOSE!";
-		clr = RED;
-	}
+		DrawStatusBox("YOU LOSE!", RED, 28);
 	else
-	{
-		text = "GAME DRAWN";
-		clr = BLUE;
-	}
-
-	// the banner (a white rectangle with a colored border)
-	int left = WindWidth / 2 - 200;
-	int right = WindWidth / 2 + 200;
-	int top = MenuBarHeight + 10;
-	int bottom = MenuBarHeight + 80;
-	pWind->SetPen(clr, 4);
-	pWind->SetBrush(WHITE);
-	pWind->DrawRectangle(left, top, right, bottom);
-
-	// the words, roughly centered (each letter is about 24 pixels wide at this font size)
-	int textX = WindWidth / 2 - (int)text.size() * 12;
-	pWind->SetPen(clr);
-	pWind->SetFont(40, BOLD, BY_NAME, "Arial");
-	pWind->DrawString(textX, top + 12, text);
+		DrawStatusBox("GAME DRAWN", BLUE, 28);
 }

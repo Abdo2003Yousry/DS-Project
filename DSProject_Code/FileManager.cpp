@@ -9,6 +9,7 @@
 #include <iostream>
 #include <iomanip>      // setprecision, fixed
 #include <cctype>
+using namespace std;
 
 // ============================================================================
 //  Constructor
@@ -170,12 +171,12 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
 
     if (!markerFound)
     {
-        std::cerr << "Input file must end with -1.\n";
+        cout << "Input file must end with -1.\n";
         return false;
     }
     if (healers * 5 > usedIDs.getCount())    // healers must not exceed 20% of all enemies
     {
-        std::cerr << "Healers exceed 20% of the total enemies.\n";
+        cout << "Healers exceed 20% of the total enemies.\n";
         return false;
     }
 
@@ -228,8 +229,15 @@ GameStatus FileManager::CalculateGameStatus(Battle& battle) const
 //  PHASE 2 : WRITING THE OUTPUT FILE - small helper functions
 // ============================================================================
 
-// KTS (Kill Time Step) = ArrivalTime + LifeTime
-// because LT = Tkilled - Tarrival
+//Column	Name	            Meaning
+//KTS    	Kill Time Step	    The time step at which the enemy died.kts=ArrivalTime + LifeTime
+//S	        Sequence number	    The enemy's unique ID from the input file.
+//FD	    First - Shot Delay	How long the enemy waited after arriving before a tower first shot it : FD = T_first_shot - T_arrival.
+//KD	    Kill Delay	        How long it took from the first shot until the enemy died : KD = T_killed - T_first_shot.
+//LT	    Lifetime	        The total time the enemy stayed alive after arriving : LT = FD + KD = T_killed - T_arrival.
+
+
+
 int FileManager::GetKillTime(const Enemy* e) const
 {
     return e->GetArrivalTime() + e->GetLT();
@@ -256,35 +264,79 @@ int FileManager::CollectKilled(Enemy* killed[]) const
     return count;
 }
 
-// Insertion sort (we do not use the STL).
+// Merge sort.
 // Order required by the project document:
 //   1) smaller KTS first
 //   2) if KTS is equal, smaller FD first
+//
+// Idea of merge sort (divide and conquer):
+//   1) split the array into two halves
+//   2) sort each half (by calling the same function again = recursion)
+//   3) merge the two sorted halves into one sorted array
+// Complexity: O(n log n) time, O(n) extra memory (the 'temp' array).
+// It is also STABLE: two equal enemies keep their old order.
 void FileManager::SortKilled(Enemy* killed[], int size) const
 {
-    for (int i = 1; i < size; i++)
+    if (size < 2)               // 0 or 1 enemy is already sorted
+        return;
+
+    Enemy** temp = new Enemy * [size];     // helper array used while merging
+    MergeSort(killed, temp, 0, size - 1);
+    delete[] temp;
+}
+
+// true if enemy 'a' must be written AFTER enemy 'b' in the output file
+bool FileManager::MustComeAfter(const Enemy* a, const Enemy* b) const
+{
+    int ktsA = GetKillTime(a);
+    int ktsB = GetKillTime(b);
+
+    if (ktsA != ktsB)
+        return ktsA > ktsB;             // the one killed later comes later
+
+    return a->GetFD() > b->GetFD();     // same KTS: the bigger FD comes later
+}
+
+// Sorts killed[left..right]
+void FileManager::MergeSort(Enemy* killed[], Enemy* temp[], int left, int right) const
+{
+    if (left >= right)                  // only one enemy: nothing to sort (stop the recursion)
+        return;
+
+    int mid = (left + right) / 2;
+
+    MergeSort(killed, temp, left, mid);         // sort the left half
+    MergeSort(killed, temp, mid + 1, right);    // sort the right half
+    Merge(killed, temp, left, mid, right);      // merge the two sorted halves
+}
+
+// Merges killed[left..mid] and killed[mid+1..right] (both are already sorted)
+void FileManager::Merge(Enemy* killed[], Enemy* temp[], int left, int mid, int right) const
+{
+    int i = left;           // current position in the left half
+    int j = mid + 1;        // current position in the right half
+    int k = left;           // next free position in temp[]
+
+    // take the smaller front enemy of the two halves each time
+    while (i <= mid && j <= right)
     {
-        Enemy* current = killed[i];
-        int currentKTS = GetKillTime(current);
-        int currentFD = current->GetFD();
-
-        int j = i - 1;
-        // shift the bigger enemies one place to the right
-        while (j >= 0)
-        {
-            int kts = GetKillTime(killed[j]);
-            int fd = killed[j]->GetFD();
-
-            bool previousIsBigger = (kts > currentKTS) ||
-                (kts == currentKTS && fd > currentFD);
-            if (!previousIsBigger)
-                break;
-
-            killed[j + 1] = killed[j];
-            j--;
-        }
-        killed[j + 1] = current;    // put the enemy in its correct place
+        // if the left enemy does NOT have to come after the right one, take the left one
+        // (using "not after" instead of "before" keeps equal enemies in their old order)
+        if (!MustComeAfter(killed[i], killed[j]))
+            temp[k++] = killed[i++];
+        else
+            temp[k++] = killed[j++];
     }
+
+    // one half is finished: copy what is left of the other half
+    while (i <= mid)
+        temp[k++] = killed[i++];
+    while (j <= right)
+        temp[k++] = killed[j++];
+
+    // copy the merged part back into the original array
+    for (int p = left; p <= right; p++)
+        killed[p] = temp[p];
 }
 
 // ============================================================================
@@ -305,11 +357,11 @@ bool FileManager::SaveOutputFile(const std::string& filename, Battle& battle) co
     std::ofstream out(filename.c_str());
     if (!out.is_open())
     {
-        std::cerr << "Cannot create output file: " << filename << "\n";
+       cout << "Cannot create output file: " << filename << "\n";
         return false;
     }
 
-    out << std::fixed << std::setprecision(2);   // numbers with 2 digits after the point
+    out << fixed << setprecision(2);   // numbers with 2 digits after the point
 
     // ---- 1) get the killed enemies and sort them ----
     Enemy** killed = 0;
