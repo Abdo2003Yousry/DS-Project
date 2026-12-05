@@ -10,21 +10,21 @@
 //Sets the tower to default values (zero) until the real data arrives
 Tower::Tower()
 {
-	Region = A_REG;			    // region this tower protects
-	InitHealth = 0;		        // initial health
-	Health = 0;				    // current health
-	Power = 0;	    		    // TP from input file
+    Region = A_REG;			    // region this tower protects
+    InitHealth = 0;		        // initial health
+    Health = 0;				    // current health
+    Power = 0;	    		    // TP from input file
     MaxEnemies = 0;				// Maximum number of enemies attacked per time step
-	Frozen = false;			    // True while the tower is frozen
-	IceAccumulated = 0;		    // Ice thrown on the tower 
-	IceThreshold = 0;		    //Freeze when IceAccumulated reaches it
-	TotalDamage = 0;			// From fighters 
-	BulletShots = 0;			// Number of bullet fires
-	IceShots = 0;				// Number of ice fires
-    NextIceTime = 0;         
+    Frozen = false;			    // True while the tower is frozen
+    IceAccumulated = 0;		    // Ice thrown on the tower 
+    IceThreshold = 0;		    //Freeze when IceAccumulated reaches it
+    TotalDamage = 0;			// From fighters 
+    BulletShots = 0;			// Number of bullet fires
+    IceShots = 0;				// Number of ice fires
+    NextIceTime = 0;
     for (int i = 0; i < PoisonDuration; i++)
         PoisonSlots[i] = 0;
-	SetHealth(InitHealth);
+    SetHealth(InitHealth);
 }
 
 //Receives the input file data (region, TH, N, TP) and stores it in the attributes. 
@@ -36,7 +36,7 @@ void Tower::SetData(REGION region, double TH, int N, double TP)
     Power = TP;
     InitHealth = TH;
     SetHealth(TH);
-    IceThreshold = 0.1 * TH; 
+    IceThreshold = 0.1 * TH;
     //freeze limit = 10% of initial health
     //tower freezes when accumulated ice reaches 10% of its initial health
 }
@@ -331,4 +331,83 @@ bool Tower::IsPoisoned() const
         if (PoisonSlots[i] > 0)
             return true;
     return false;
+}
+
+
+//// Reconstruction (Bonus) ////
+
+// A tower is "low" when its health is below 20% of its initial health
+const double Tower::LOW_HEALTH_PERCENT = 0.20;
+
+// Returns true if the tower is still alive but its health is below 20% of InitHealth.
+// A destroyed tower (health = 0) is NOT low: it is already destroyed, so its enemies
+// are transported to the next region and it can not be rebuilt.
+bool Tower::IsLowHealth() const
+{
+    if (IsDestroyed())
+        return false;
+
+    return Health < LOW_HEALTH_PERCENT * InitHealth;
+}
+
+// A tower can give health to others only if it is alive and NOT low
+// (health is 20% or more of its initial health)
+bool Tower::CanDonateHealth() const
+{
+    return !IsDestroyed() && !IsLowHealth();
+}
+
+// Goes over the towers one by one. For every LOW tower:
+//   1) the "participants" are: the low tower itself + every tower that can donate
+//      (other low towers and destroyed towers are NOT participants, so they keep
+//       their own health untouched)
+//   2) all the participants' health is added together
+//   3) the total is divided equally between the participants
+//
+// Example (health shown as % of the initial health):
+//     T1 = 19, T2 = 35, T3 = 50, T4 = 19
+//   Turn of T1: T4 is low so it can not donate.
+//               Participants = T1, T2, T3 -> (19 + 35 + 50) / 3 = 34.67 each
+//   Turn of T4: now T1, T2, T3 are healthy (34.67) so they can donate.
+//               Participants = all 4 towers -> (19 + 34.67 * 3) / 4 = 30.75 each
+//   The total health of the castle never changes, it is only shared.
+//
+// Note: this assumes all the towers have the same initial health (this is what
+// Castle::SetTowersData does), so the average can never be bigger than InitHealth.
+void Tower::ReconstructTowers(Tower* towers[], int count)
+{
+    for (int i = 0; i < count; i++)
+    {
+        // only a low tower needs reconstruction
+        if (!towers[i]->IsLowHealth())
+            continue;
+
+        // ---- step 1 & 2: find the participants and add their health ----
+        bool takesPart[NoOfRegions] = { false };   // takesPart[j] = tower j shares its health
+        takesPart[i] = true;                       // the low tower itself
+        double totalHealth = towers[i]->Health;
+        int participants = 1;
+
+        for (int j = 0; j < count; j++)
+        {
+            if (j != i && towers[j]->CanDonateHealth())
+            {
+                takesPart[j] = true;
+                totalHealth += towers[j]->Health;
+                participants++;
+            }
+        }
+
+        // nobody can help this tower (all the others are low or destroyed)
+        if (participants == 1)
+            continue;
+
+        // ---- step 3: share the total health equally ----
+        double share = totalHealth / participants;
+        for (int j = 0; j < count; j++)
+        {
+            if (takesPart[j])
+                towers[j]->SetHealth(share);
+        }
+    }
 }

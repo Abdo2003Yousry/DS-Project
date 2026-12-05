@@ -56,7 +56,21 @@ private:
     int CollectKilled(Enemy* killed[]) const;
 
     // Sorts 'killed[]' by KTS (ascending). Same KTS -> sorted by FD (ascending)
+    // It uses MERGE SORT: O(n log n)
     void SortKilled(Enemy* killed[], int size) const;
+
+    // ----- Helper functions of the merge sort -------------------------------
+
+    // true if enemy 'a' must come AFTER enemy 'b' in the output file
+    // (bigger KTS, or equal KTS and bigger FD)
+    bool MustComeAfter(const Enemy* a, const Enemy* b) const;
+
+    // Sorts the part killed[left..right] (splits it in two halves, sorts each half,
+    // then merges them). 'temp' is a helper array of the same size as 'killed'
+    void MergeSort(Enemy* killed[], Enemy* temp[], int left, int right) const;
+
+    // Merges the two sorted halves killed[left..mid] and killed[mid+1..right]
+    void Merge(Enemy* killed[], Enemy* temp[], int left, int mid, int right) const;
 
 public:
     FileManager();
