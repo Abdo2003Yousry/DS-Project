@@ -20,7 +20,7 @@
     <ConfigurationType>Application</ConfigurationType>
     <UseOfMfc>false</UseOfMfc>
     <CharacterSet>MultiByte</CharacterSet>
-    <PlatformToolset>v145</PlatformToolset>
+    <PlatformToolset>v143</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
@@ -271,6 +271,7 @@
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <ClCompile Include="Demo_Main.cpp" />
+    <ClCompile Include="Enemies\Berserker.cpp" />
     <ClCompile Include="Enemies\Enemy.cpp" />
     <ClCompile Include="Enemies\Fighter.cpp" />
     <ClCompile Include="Enemies\Freezer.cpp" />
@@ -304,6 +305,7 @@
     <ClInclude Include="CMUgraphicsLib\jpeg\jpeglib.h" />
     <ClInclude Include="CMUgraphicsLib\jpeg\jversion.h" />
     <ClInclude Include="Defs.h" />
+    <ClInclude Include="Enemies\Berserker.h" />
     <ClInclude Include="Enemies\Enemy.h" />
     <ClInclude Include="Enemies\Fighter.h" />
     <ClInclude Include="Enemies\Freezer.h" />

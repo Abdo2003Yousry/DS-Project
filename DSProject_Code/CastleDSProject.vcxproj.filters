@@ -153,6 +153,9 @@
     <ClCompile Include="Enemies\Poisoner.cpp">
       <Filter>Enemies</Filter>
     </ClCompile>
+    <ClCompile Include="Enemies\Berserker.cpp">
+      <Filter>Enemies</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CMUgraphicsLib\auxil.h">
@@ -240,6 +243,9 @@
     </ClInclude>
     <ClInclude Include="FileManager.h" />
     <ClInclude Include="Enemies\Poisoner.h">
+      <Filter>Enemies</Filter>
+    </ClInclude>
+    <ClInclude Include="Enemies\Berserker.h">
       <Filter>Enemies</Filter>
     </ClInclude>
   </ItemGroup>
