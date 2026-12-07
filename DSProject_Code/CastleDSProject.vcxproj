@@ -276,6 +276,7 @@
     <ClCompile Include="Enemies\Fighter.cpp" />
     <ClCompile Include="Enemies\Freezer.cpp" />
     <ClCompile Include="Enemies\Healer.cpp" />
+    <ClCompile Include="Enemies\Leech.cpp" />
     <ClCompile Include="Enemies\Poisoner.cpp" />
     <ClCompile Include="FileManager.cpp" />
     <ClCompile Include="GUI\GUI.cpp" />
@@ -310,6 +311,7 @@
     <ClInclude Include="Enemies\Fighter.h" />
     <ClInclude Include="Enemies\Freezer.h" />
     <ClInclude Include="Enemies\Healer.h" />
+    <ClInclude Include="Enemies\Leech.h" />
     <ClInclude Include="Enemies\Poisoner.h" />
     <ClInclude Include="FileManager.h" />
     <ClInclude Include="GUI\GUI.h" />

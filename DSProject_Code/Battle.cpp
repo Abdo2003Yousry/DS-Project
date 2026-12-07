@@ -139,6 +139,7 @@ void Battle::PrintStatus(GUI* pGUI) const
             << ", Freezers: " << CountActiveOfType(r, Freezer_Type)
             << ", Poisoners: " << CountActiveOfType(r, Poisoner_Type)
             << ", Berserkers: " << CountActiveOfType(r, Berserker_Type)
+            << ", Leeches: " << CountActiveOfType(r, Leech_Type)
             << ") | Killed: " << KilledCount[region];
         lines[region + 1] = line.str();
     }

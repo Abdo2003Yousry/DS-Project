@@ -5,6 +5,7 @@
 #include "Enemies/Freezer.h"
 #include "Enemies/Poisoner.h"
 #include "Enemies/Berserker.h"
+#include "Enemies/leech.h"
 
 #include <fstream>
 #include <iostream>
@@ -96,7 +97,7 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
         }
 
         const int region = CharToRegion(regionChar);
-        if (id < 0 || type < 1 || type > 5 || arrivalTime < 0 ||
+        if (id < 0 || type < 1 || type > 6 || arrivalTime < 0 ||
             health <= 0 || power < 0 || reloadPeriod < 0 || region < 0)
         {
             std::cerr << "Invalid data in enemy record ID " << id << ".\n";
@@ -149,10 +150,16 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
             enemy = new Poisoner(enemyColor, enemyRegion, id, arrivalTime,
                 health, power, reloadPeriod);
         }
-        else    // type 5
+        else if (type == 5)
         {
             enemyColor = BERSERKER_CLR;
             enemy = new Berserker(enemyColor, enemyRegion, id, arrivalTime,
+                health, power, reloadPeriod);
+        }
+        else    // type 6
+        {
+            enemyColor = LEECH_CLR;
+            enemy = new Leech(enemyColor, enemyRegion, id, arrivalTime,
                 health, power, reloadPeriod);
         }
 
