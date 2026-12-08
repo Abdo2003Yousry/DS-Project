@@ -56,7 +56,7 @@ public:
 
     Castle* GetCastle();
 
-    void RunSimulation();
+    
 
     // ---- Phase 2 : the two run modes (used by main) ----
     void StepOnce();          // one full time step, NO GUI (silent mode)

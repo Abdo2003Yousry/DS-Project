@@ -8,10 +8,7 @@
 #include <ctime>     // time
 using namespace std;
 
-// In silent mode we must stop the game even if it never ends by itself
-// (example: the enemies cannot kill the towers and the towers cannot kill them).
-// So we allow this number of extra time steps after the last enemy has arrived.
-const int MaxExtraSteps = 5000;
+
 
 // ----------------------------------------------------------------------------
 // Asks the user to choose the program mode.
@@ -45,13 +42,12 @@ int AskForMode()
 // ----------------------------------------------------------------------------
 void RunSilentMode(Battle& game, const FileManager& fileManager)
 {
-    // Safety limit so the loop can never run forever
-    int maxSteps = fileManager.GetLastArrivalTime() + MaxExtraSteps;
     int steps = 0;
 
-    while (!fileManager.IsSimulationFinished(game) && steps < maxSteps)
+   
+    while (!fileManager.IsSimulationFinished(game))
     {
-        game.StepOnce();     // one complete time step of the battle
+        game.StepOnce();
         steps++;
     }
 

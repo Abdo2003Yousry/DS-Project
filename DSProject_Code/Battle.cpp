@@ -194,51 +194,6 @@ void Battle::RunStep(GUI* pGUI)
     pGUI->GetPointClicked(click);
 }
 // main function: load the file, repeat time steps, then finish
-void Battle::RunSimulation()
-{
-
-    std::cout << "===== Castle Battle - Phase 2 =====\n";
-    std::cout << "Enter input file name (example: input.txt): ";
-    std::string filename;
-    std::cin >> filename;
-
-    // ---- load towers data and enemies from the file ----
-    FileManager fileManager;
-    if (!fileManager.LoadInputFile(filename, *this))
-    {
-        std::cout << "Input loading failed. Simulation stopped.\n";
-        return;
-    }
-
-    if (TotalEnemies == 0)
-    {
-        std::cout << "The input file contains no enemies.\n";
-        return;
-    }
-
-    // start random numbers 
-    std::srand(static_cast<unsigned int>(std::time(0)));
-
-    GUI* pGUI = new GUI;
-
-    // Time starts at zero so enemies whose arrival time is zero are handled.
- // TEMP condition until IsGameOver() is written (Person B)
-    while (!IsGameOver())
-    {
-        RunStep(pGUI);
-        ++TimeStep;
-    }
-
-    // the game is over: WIN / LOSS / DRAWN 
-    GameStatus status = GetGameStatus();
-
-    //write the output file using status, GetKilledEnemies(), GetTotalEnemies()
-
-    (void)status;     // when you write output file remove this line
-
-    delete pGUI;
-    ClearAllEnemies();
-}
 
 
 

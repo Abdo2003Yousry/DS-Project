@@ -76,8 +76,8 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
     // ---- 2) the enemies lines ----
     LinkedList<int> usedIDs;      // to make sure no ID is repeated
     int lastArrival = -1;         // to make sure the file is sorted by arrival time
-    int id, type, arrivalTime, power, reloadPeriod;
-    double health;
+    int id, type, arrivalTime, reloadPeriod;
+    double health, power;
     char regionChar;
     int healers = 0;
     bool markerFound = false;     // did we see the final -1 ?
