@@ -22,6 +22,8 @@ Tower::Tower()
     BulletShots = 0;			// Number of bullet fires
     IceShots = 0;				// Number of ice fires
     NextIceTime = 0;
+    for (int i = 0; i < PoisonDuration; i++)
+        PoisonSlots[i] = 0;
     SetHealth(InitHealth);
 }
 
@@ -116,6 +118,7 @@ bool Tower::IsFrozen() const
 //// Damage (fighter -> tower) = (K / distance) * power
 void Tower::ReceiveDamage(double d)
 {
+    if (d > Health)     d = Health;   // damage cannot exceed the remaining health
     SetHealth(Health - d);
     TotalDamage += d; // for output file
 }
@@ -139,7 +142,6 @@ void Tower::ReceiveIce(double ice)
         IceAccumulated = 0;
     }
 }
-
 
 //// Freeze ////
 
@@ -191,6 +193,18 @@ double Tower::CalcPriority(Enemy* e, int currentTime) const
     else if (e->GetType() == Freezer_Type)
     {
         weight = 3;
+    }
+    else if (e->GetType() == Berserker_Type)
+    {
+        weight = 3;    // dangerous enemy, the tower should target it early
+    }
+    else if (e->GetType() == Leech_Type)
+    {
+        weight = 2;
+    }
+    else if (e->GetType() == Poisoner_Type)
+    {
+        weight = 3;    // its poison stacks on the tower, so target it early
     }
     double closeness = 10.0 / e->GetDistance();
     double power = e->GetPower();
@@ -278,6 +292,132 @@ void Tower::FireIce(Enemy* e, int currentTime)
     if (e->GetDistance() <= 10)     freezeSteps = 3;
 
     e->SetFirstShotTime(currentTime);
-    e->Freeze(freezeSteps, currentTime);
+    e->Freeze(freezeSteps, currentTime + 1);   // freeze starts from the next step
     IceShots++;
+}
+//// Poison ////
+
+//Called by the Poisoner. The new poison lasts PoisonDuration time steps
+//and is ADDED on top of any poison that is still active (stacking).
+//Like ice, it has no effect on a frozen tower
+void Tower::ReceivePoison(double poisonPerStep)
+{
+    if (Frozen || IsDestroyed())     return;
+
+    for (int i = 0; i < PoisonDuration; i++)
+        PoisonSlots[i] += poisonPerStep;
+}
+
+//Called once at the start of every time step by Battle.
+//Takes the poison damage of this step, then shifts the slots forward by one step
+void Tower::ApplyPoison()
+{
+    double damage = PoisonSlots[0];
+
+    for (int i = 0; i < PoisonDuration - 1; i++)    // shift: the oldest poison expires
+        PoisonSlots[i] = PoisonSlots[i + 1];
+    PoisonSlots[PoisonDuration - 1] = 0;
+
+    if (IsDestroyed())
+    {
+        for (int i = 0; i < PoisonDuration; i++)    // a destroyed tower has nothing to poison
+            PoisonSlots[i] = 0;
+        return;
+    }
+
+    //total poison per step can never exceed a percentage of the initial health
+    double cap = PoisonCapPercent * InitHealth;
+    if (damage > cap)
+        damage = cap;
+
+    if (damage > 0)
+        ReceiveDamage(damage);       // also adds to TotalDamage (used in the output file)
+}
+
+//Returns true while any poison is still active (used by the status bar)
+bool Tower::IsPoisoned() const
+{
+    for (int i = 0; i < PoisonDuration; i++)
+        if (PoisonSlots[i] > 0)
+            return true;
+    return false;
+}
+
+
+//// Reconstruction (Bonus) ////
+
+// A tower is "low" when its health is below 20% of its initial health
+const double Tower::LOW_HEALTH_PERCENT = 0.20;
+
+// Returns true if the tower is still alive but its health is below 20% of InitHealth.
+// A destroyed tower (health = 0) is NOT low: it is already destroyed, so its enemies
+// are transported to the next region and it can not be rebuilt.
+bool Tower::IsLowHealth() const
+{
+    if (IsDestroyed())
+        return false;
+
+    return Health < LOW_HEALTH_PERCENT * InitHealth;
+}
+
+// A tower can give health to others only if it is alive and NOT low
+// (health is 20% or more of its initial health)
+bool Tower::CanDonateHealth() const
+{
+    return !IsDestroyed() && !IsLowHealth();
+}
+
+// Goes over the towers one by one. For every LOW tower:
+//   1) the "participants" are: the low tower itself + every tower that can donate
+//      (other low towers and destroyed towers are NOT participants, so they keep
+//       their own health untouched)
+//   2) all the participants' health is added together
+//   3) the total is divided equally between the participants
+//
+// Example (health shown as % of the initial health):
+//     T1 = 19, T2 = 35, T3 = 50, T4 = 19
+//   Turn of T1: T4 is low so it can not donate.
+//               Participants = T1, T2, T3 -> (19 + 35 + 50) / 3 = 34.67 each
+//   Turn of T4: now T1, T2, T3 are healthy (34.67) so they can donate.
+//               Participants = all 4 towers -> (19 + 34.67 * 3) / 4 = 30.75 each
+//   The total health of the castle never changes, it is only shared.
+//
+// Note: this assumes all the towers have the same initial health (this is what
+// Castle::SetTowersData does), so the average can never be bigger than InitHealth.
+void Tower::ReconstructTowers(Tower* towers[], int count)
+{
+    for (int i = 0; i < count; i++)
+    {
+        // only a low tower needs reconstruction
+        if (!towers[i]->IsLowHealth())
+            continue;
+
+        // ---- step 1 & 2: find the participants and add their health ----
+        bool takesPart[NoOfRegions] = { false };   // takesPart[j] = tower j shares its health
+        takesPart[i] = true;                       // the low tower itself
+        double totalHealth = towers[i]->Health;
+        int participants = 1;
+
+        for (int j = 0; j < count; j++)
+        {
+            if (j != i && towers[j]->CanDonateHealth())
+            {
+                takesPart[j] = true;
+                totalHealth += towers[j]->Health;
+                participants++;
+            }
+        }
+
+        // nobody can help this tower (all the others are low or destroyed)
+        if (participants == 1)
+            continue;
+
+        // ---- step 3: share the total health equally ----
+        double share = totalHealth / participants;
+        for (int j = 0; j < count; j++)
+        {
+            if (takesPart[j])
+                towers[j]->SetHealth(share);
+        }
+    }
 }

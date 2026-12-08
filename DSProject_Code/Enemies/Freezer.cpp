@@ -1,5 +1,5 @@
 #include "Freezer.h"
-
+#include "../Castle/Tower.h"
 Freezer::Freezer(color r_c, REGION r_region, int r_id,
     int r_arrivalTime, double r_health, double r_power,
     int r_reloadPeriod, int d)
@@ -10,17 +10,12 @@ Freezer::Freezer(color r_c, REGION r_region, int r_id,
 
 void Freezer::Act(Tower* tower, Enemy* enemies[], int count, int currentTime)
 {
-    if (GetState() == Active && !IsFrozen(currentTime) && CanAct(currentTime))
+    if (GetState() == Active && CanAct(currentTime))
     {
-        double iceAmount = GetPower() / GetDistance();  // «·ﬂ„ÌÂ Â ⁄ „Ã ⁄·Ï „”«› Â „‰ «·»—Ã Êﬂ„«‰ ÂÊ ﬁÊ Â ﬂ«„ 
-
-        int freezeDuration = GetPower() / 5; //«Œ —  «·—ﬁ„ ⁄‘Ê«∆Ì ÊÂÃ—» ·„« ‰⁄„· ”„Ì·ÊÌ‘‰ Ê«‘Ê› «·„œÂ ﬂÊÌ”Â Ê·« ·«
-
-        if (freezeDuration < 1)
-            freezeDuration = 1;
+        double iceAmount = GetPower() / GetDistance(); //decided by trial and error // «·ﬂ„ÌÂ Â ⁄ „Ã ⁄·Ï „”«› Â „‰ «·»—Ã Êﬂ„«‰ ÂÊ ﬁÊ Â ﬂ«„ 
 
         // Send ice amount and freeze duration to tower
-       // tower->TakeIce(iceAmount, freezeDuration); wait to coorect name from somaya
+        tower->ReceiveIce(iceAmount); 
 
         UpdateNextActionTime(currentTime);
     }

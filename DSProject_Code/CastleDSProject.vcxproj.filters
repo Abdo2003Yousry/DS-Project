@@ -149,6 +149,16 @@
     <ClCompile Include="Enemies\Healer.cpp">
       <Filter>Enemies</Filter>
     </ClCompile>
+    <ClCompile Include="FileManager.cpp" />
+    <ClCompile Include="Enemies\Poisoner.cpp">
+      <Filter>Enemies</Filter>
+    </ClCompile>
+    <ClCompile Include="Enemies\Berserker.cpp">
+      <Filter>Enemies</Filter>
+    </ClCompile>
+    <ClCompile Include="Enemies\Leech.cpp">
+      <Filter>Enemies</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CMUgraphicsLib\auxil.h">
@@ -232,6 +242,16 @@
       <Filter>Enemies</Filter>
     </ClInclude>
     <ClInclude Include="Enemies\Healer.h">
+      <Filter>Enemies</Filter>
+    </ClInclude>
+    <ClInclude Include="FileManager.h" />
+    <ClInclude Include="Enemies\Poisoner.h">
+      <Filter>Enemies</Filter>
+    </ClInclude>
+    <ClInclude Include="Enemies\Berserker.h">
+      <Filter>Enemies</Filter>
+    </ClInclude>
+    <ClInclude Include="Enemies\Leech.h">
       <Filter>Enemies</Filter>
     </ClInclude>
   </ItemGroup>

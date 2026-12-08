@@ -6,7 +6,11 @@
 
 // Enemies colors
 const color FIGHTER_CLR = DARKBLUE;
-const color HEALER_CLR = ORANGERED;
+const color HEALER_CLR = DARKOLIVEGREEN;
+const color FREEZER_CLR = ORANGERED;
+const color POISONER_CLR = PURPLE;
+const color BERSERKER_CLR = MAGENTA;
+const color LEECH_CLR = GRAY;
 
 // Forward declaration
 class Tower;
@@ -73,7 +77,7 @@ public:
     void SetHealth(double health);//Done
     void SetOriginalHealth(double health);//Done
     void SetPower(double power);//Done
-
+    void SetRegion(REGION r);
     void SetArrivalTime(int time);//Done
     void SetReloadPeriod(int period);//Done
     void SetState(enemyState state);//Done

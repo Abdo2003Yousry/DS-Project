@@ -9,6 +9,11 @@
 #define MaxEnemyCount 300       // the maximum number of enemies the application can work on
 #define TowerInitHealth 200
 #define MaxIceWait 30           // max steps to wait between two ice fires of a tower
+#define PoisonDamageDivisor  3      // poison per step = (Power / Distance) / 3 (much weaker than a fighter shot)
+#define PoisonDuration       5      // time steps every poison shot lasts
+#define PoisonCapPercent     0.05   // poison damage per step can never exceed 5% of the tower's initial health
+#define BerserkerMaxRage 2.0   // damage multiplier when the berserker is almost dead
+#define LeechRatio 0.5   // fraction of the damage that the leech takes as health
 
 //The four regions: A, B, C , and D
 enum REGION {	
@@ -17,6 +22,16 @@ enum REGION {
 	C_REG,
 	D_REG
 };
+
+
+// Possible results of the game (used by Battle and FileManager).
+enum GameStatus
+{
+	GAME_WIN,     // all enemies are killed
+	GAME_LOSS,    // all towers are destroyed
+	GAME_DRAWN    // anything else
+};
+
 
 enum enemyState {
 	Active,
@@ -28,7 +43,10 @@ enum enemyState {
 enum enemyType {
 	Fighter_Type,
 	Healer_Type,
-	Freezer_Type
+	Freezer_Type,
+	Poisoner_Type,
+	Berserker_Type,
+	Leech_Type
 };
 
 
@@ -40,8 +58,6 @@ enum MenuItem
 	MENU_LOAD,
 	MENU_EXIT,
 
-	//TODO: Add more items names here
-	//      for the 3 modes of the application
 				
 	MENU_ITM_COUNT	//no. of menu icons ==> This should be the last line in this enum
 };
