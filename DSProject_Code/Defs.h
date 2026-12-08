@@ -12,6 +12,8 @@
 #define PoisonDamageDivisor  3      // poison per step = (Power / Distance) / 3 (much weaker than a fighter shot)
 #define PoisonDuration       5      // time steps every poison shot lasts
 #define PoisonCapPercent     0.05   // poison damage per step can never exceed 5% of the tower's initial health
+#define BerserkerMaxRage 2.0   // damage multiplier when the berserker is almost dead
+#define LeechRatio 0.5   // fraction of the damage that the leech takes as health
 
 //The four regions: A, B, C , and D
 enum REGION {	
@@ -42,7 +44,9 @@ enum enemyType {
 	Fighter_Type,
 	Healer_Type,
 	Freezer_Type,
-	Poisoner_Type
+	Poisoner_Type,
+	Berserker_Type,
+	Leech_Type
 };
 
 

@@ -138,6 +138,8 @@ void Battle::PrintStatus(GUI* pGUI) const
             << ", Healers: " << CountActiveOfType(r, Healer_Type)
             << ", Freezers: " << CountActiveOfType(r, Freezer_Type)
             << ", Poisoners: " << CountActiveOfType(r, Poisoner_Type)
+            << ", Berserkers: " << CountActiveOfType(r, Berserker_Type)
+            << ", Leeches: " << CountActiveOfType(r, Leech_Type)
             << ") | Killed: " << KilledCount[region];
         lines[region + 1] = line.str();
     }
@@ -412,7 +414,8 @@ PriorityQueue<Enemy*> Battle::GetKilledEnemies() const
 
 
 // every active enemy acts on the tower of its region:
-// fighter -> damages the tower, freezer -> throws ice, healer -> heals a nearby enemy
+// fighter / berserker -> damage the tower, freezer -> throws ice,
+// poisoner -> throws poison, healer -> heals a nearby enemy
 void Battle::EnemiesAct()
 {
     for (int r = A_REG; r <= D_REG; ++r)

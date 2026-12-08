@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "Enemies/Enemy.h"
@@ -79,5 +78,5 @@ public:
 
     int GetTotalEnemies() const;
     PriorityQueue<Enemy*> GetKilledEnemies() const;
-    
+
 };

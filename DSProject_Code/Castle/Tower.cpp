@@ -195,6 +195,14 @@ double Tower::CalcPriority(Enemy* e, int currentTime) const
     {
         weight = 3;
     }
+    else if (e->GetType() == Berserker_Type)
+    {
+        weight = 3;    // dangerous enemy, the tower should target it early
+    }
+    else if (e->GetType() == Leech_Type)
+    {
+        weight = 2;
+    }
     double closeness = 10.0 / e->GetDistance();
     double power = e->GetPower();
     double remaining = e->GetNextActionTime() - currentTime;

@@ -9,6 +9,8 @@ const color FIGHTER_CLR = DARKBLUE;
 const color HEALER_CLR = DARKOLIVEGREEN;
 const color FREEZER_CLR = ORANGERED;
 const color POISONER_CLR = PURPLE;
+const color BERSERKER_CLR = MAGENTA;
+const color LEECH_CLR = GRAY;
 
 // Forward declaration
 class Tower;
