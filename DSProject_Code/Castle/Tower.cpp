@@ -203,6 +203,10 @@ double Tower::CalcPriority(Enemy* e, int currentTime) const
     {
         weight = 2;
     }
+    else if (e->GetType() == Poisoner_Type)
+    {
+        weight = 3;    // its poison stacks on the tower, so target it early
+    }
     double closeness = 10.0 / e->GetDistance();
     double power = e->GetPower();
     double remaining = e->GetNextActionTime() - currentTime;
