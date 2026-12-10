@@ -152,7 +152,7 @@ void Battle::PrintStatus(GUI* pGUI) const
 // one time step of the game
 void Battle::RunStep(GUI* pGUI)
 {
-    // 1. Release towers frozen in the previous step
+    // 1. Release towers frozen in the previous step and apply Poison
     UpdateTowersFreeze();
     ApplyTowersPoison();
     // 2. Move enemies that were already active
@@ -293,10 +293,10 @@ void Battle::ClearAllEnemies()
 
 
 
-//abdelrhman
+
 // called at the start of every time step:
 // release the towers that were frozen in the previous step
-void Battle::UpdateTowersFreeze()
+void Battle::UpdateTowersFreeze()        //
 {
     for (int r = A_REG; r <= D_REG; ++r)
         BCastle.GetTower(static_cast<REGION>(r))->UpdateFreezeState();
@@ -371,7 +371,7 @@ PriorityQueue<Enemy*> Battle::GetKilledEnemies() const
 // every active enemy acts on the tower of its region:
 // fighter / berserker -> damage the tower, freezer -> throws ice,
 // poisoner -> throws poison, healer -> heals a nearby enemy
-void Battle::EnemiesAct()
+void Battle::EnemiesAct() //
 {
     for (int r = A_REG; r <= D_REG; ++r)
     {
@@ -393,7 +393,7 @@ void Battle::EnemiesAct()
 
 
 // every tower fires (bullets / ice) at the highest-priority enemies of its own region
-void Battle::TowersFire()
+void Battle::TowersFire() //
 {
     for (int r = A_REG; r <= D_REG; ++r)
         BCastle.GetTower(static_cast<REGION>(r))->Fire(ActiveEnemies[r], TimeStep);
@@ -401,7 +401,7 @@ void Battle::TowersFire()
 
 
 // move every enemy whose health reached zero from the active lists to the killed list
-void Battle::CollectKilledEnemies()
+void Battle::CollectKilledEnemies() //
 {
     for (int r = A_REG; r <= D_REG; ++r)
     {
