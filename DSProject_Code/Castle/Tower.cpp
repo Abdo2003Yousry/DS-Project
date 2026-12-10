@@ -227,12 +227,25 @@ double Tower::CalcPriority(Enemy* e, int currentTime) const
     {
         weight = 3;
     }
-    double closeness = 10.0 / e->GetDistance();
-    double power = e->GetPower();
-    double remaining = e->GetNextActionTime() - currentTime;
-    if (remaining < 0)  remaining = 0;
-    double priority = closeness + power + weight - remaining;
-    return priority;
+    else if (e->GetType() == Berserker_Type)
+    {
+        weight = 3;    // dangerous enemy, the tower should target it early
+    }
+    else if (e->GetType() == Leech_Type)
+    {
+        weight = 2;
+    }
+    else if (e->GetType() == Poisoner_Type)
+    {
+        weight = 3;    // its poison stacks on the tower, so target it early
+
+        double closeness = 10.0 / e->GetDistance();
+        double power = e->GetPower();
+        double remaining = e->GetNextActionTime() - currentTime;
+        if (remaining < 0)  remaining = 0;
+        double priority = closeness + power + weight - remaining;
+        return priority;
+    }
 }
 
 // SelectTargets: chooses the enemies to shoot in this time step. It walks over the

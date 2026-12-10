@@ -23,7 +23,7 @@ int AskForMode()
 
     while (true)
     {
-        cout << "========== Castle Battle ==========\n";
+        cout << "==================== Castle Battle ====================\n";
         cout << "Choose the program mode:\n";
         cout << "  1 - Interactive mode (play: watch the battle step by step)\n";
         cout << "  2 - Silent mode      (no drawing, only the output file)\n";

@@ -9,7 +9,7 @@
 #include <cstdlib>   // rand, srand
 #include <ctime>     // time
 #include <sstream>
-using namespace std;   // lets us write string, cout, cin ... without the  prefix
+using namespace std;  
 
 // ---------------------------------------------------------------------------
 // Small helper functions used only inside this file (they are not part of Battle)
@@ -174,6 +174,8 @@ void Battle::PrintStatus(GUI* pGUI) const
             << ", Healers: " << CountActiveOfType(r, Healer_Type)
             << ", Freezers: " << CountActiveOfType(r, Freezer_Type)
             << ", Poisoners: " << CountActiveOfType(r, Poisoner_Type)
+            << ", Berserkers: " << CountActiveOfType(r, Berserker_Type)
+            << ", Leeches: " << CountActiveOfType(r, Leech_Type)
             << ") | Killed: " << KilledCount[region];
         lines[region + 1] = line.str();
     }

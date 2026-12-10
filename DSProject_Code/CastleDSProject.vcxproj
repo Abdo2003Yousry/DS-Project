@@ -271,10 +271,12 @@
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <ClCompile Include="Demo_Main.cpp" />
+    <ClCompile Include="Enemies\Berserker.cpp" />
     <ClCompile Include="Enemies\Enemy.cpp" />
     <ClCompile Include="Enemies\Fighter.cpp" />
     <ClCompile Include="Enemies\Freezer.cpp" />
     <ClCompile Include="Enemies\Healer.cpp" />
+    <ClCompile Include="Enemies\Leech.cpp" />
     <ClCompile Include="Enemies\Poisoner.cpp" />
     <ClCompile Include="FileManager.cpp" />
     <ClCompile Include="GUI\GUI.cpp" />
@@ -304,10 +306,12 @@
     <ClInclude Include="CMUgraphicsLib\jpeg\jpeglib.h" />
     <ClInclude Include="CMUgraphicsLib\jpeg\jversion.h" />
     <ClInclude Include="Defs.h" />
+    <ClInclude Include="Enemies\Berserker.h" />
     <ClInclude Include="Enemies\Enemy.h" />
     <ClInclude Include="Enemies\Fighter.h" />
     <ClInclude Include="Enemies\Freezer.h" />
     <ClInclude Include="Enemies\Healer.h" />
+    <ClInclude Include="Enemies\Leech.h" />
     <ClInclude Include="Enemies\Poisoner.h" />
     <ClInclude Include="FileManager.h" />
     <ClInclude Include="GUI\GUI.h" />

@@ -4,12 +4,14 @@
 #include "Enemies/Healer.h"        // Healer class: created for enemy type 2
 #include "Enemies/Freezer.h"       // Freezer class: created for enemy type 3
 #include "Enemies/Poisoner.h"      // Poisoner class: created for enemy type 4
+#include "Enemies/Berserker.h"      // Poisoner class: created for enemy type 5
+#include "Enemies/Leech.h"      // Poisoner class: created for enemy type 6
 
 #include <fstream>                 // ifstream / ofstream: read the input file and write the output file
 #include <iostream>                // cout: prints the error messages in the console
 #include <iomanip>                 // setprecision: number of digits after the decimal point in the output file
 #include <cctype>                  // toupper(): accepts small and capital region letters
-using namespace std;               // lets us write string, cout, ifstream ... without the std:: prefix
+using namespace std;               
 
 // ============================================================================
 //  Constructor
@@ -128,7 +130,7 @@ bool FileManager::LoadInputFile(const string& filename, Battle& battle)
         }
 
         const int region = CharToRegion(regionChar);//CharToRegion('A') Returns A_REG. We store the result in int region.
-        if (id < 0 || type < 1 || type > 4 || arrivalTime < 0 ||
+        if (id < 0 || type < 1 || type > 6 || arrivalTime < 0 ||
             health <= 0 || power < 0 || reloadPeriod < 0 || region < 0)
         {
             cout << "Invalid data in enemy record ID " << id << ".\n";
@@ -175,10 +177,22 @@ bool FileManager::LoadInputFile(const string& filename, Battle& battle)
             enemy = new Freezer(enemyColor, enemyRegion, id, arrivalTime,
                 health, power, reloadPeriod);
         }
-        else    // type 4
+        else if (type == 4)
         {
             enemyColor = POISONER_CLR;
             enemy = new Poisoner(enemyColor, enemyRegion, id, arrivalTime,
+                health, power, reloadPeriod);
+        }
+        else if (type == 5)
+        {
+            enemyColor = BERSERKER_CLR;
+            enemy = new Berserker(enemyColor, enemyRegion, id, arrivalTime,
+                health, power, reloadPeriod);
+        }
+        else    // type 6
+        {
+            enemyColor = LEECH_CLR;
+            enemy = new Leech(enemyColor, enemyRegion, id, arrivalTime,
                 health, power, reloadPeriod);
         }
 
