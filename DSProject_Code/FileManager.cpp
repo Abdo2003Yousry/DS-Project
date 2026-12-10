@@ -7,8 +7,8 @@
 
 #include <fstream>
 #include <iostream>
-#include <iomanip>      // setprecision, fixed
-#include <cctype>
+#include <iomanip>      // Used to format output: setprecision, fixed
+#include <cctype>      // for: toupper()
 using namespace std;
 
 // ============================================================================
@@ -32,7 +32,7 @@ FileManager::FileManager()
 // Returns -1 if the letter is not a valid region.
 int FileManager::CharToRegion(char regionChar) const
 {
-    switch (static_cast<char>(std::toupper(static_cast<unsigned char>(regionChar))))
+    switch (static_cast<char>(toupper(static_cast<unsigned char>(regionChar))))
     {
     case 'A': return A_REG;
     case 'B': return B_REG;
@@ -42,68 +42,79 @@ int FileManager::CharToRegion(char regionChar) const
     }
 }
 
+//load inputfile () responsbility
+//1-Open the input file.
+//2-Read tower information.
+//3-Read enemy information.
+//4-Validate the information.
+//5-Create the correct enemy objects.
+//6-Add the enemies to Battle.
+//7-Save their pointers in AllEnemies.
+
 // Reads the whole input file.
 //   Line 1      : TH N TP            (tower health, max enemies per step, tower power)
 //   Other lines : S TYP T H POW RLD REG   (one line per enemy)
 //   Last line   : -1
 // Every enemy is created once, given to the Battle, and its pointer is also
 // remembered in AllEnemies[] so we can write the statistics later.
-bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
+bool FileManager::LoadInputFile(const string& filename, Battle& battle)
 {
     // start from a clean memory list (in case the function is called twice)
     EnemyTotal = 0;
     LastArrivalTime = 0;
 
-    std::ifstream input(filename.c_str());
+    ifstream input(filename.c_str());
     if (!input.is_open())
     {
-        std::cerr << "Cannot open input file: " << filename << "\n";
+       cout << "Cannot open input file: " << filename << "\n";
         return false;
     }
 
     // ---- 1) first line: tower data ----
     double towerHealth, towerPower;
     int maxEnemies;
+
+    //The extraction operator >> reads data from the file and stores it in a variable.
     if (!(input >> towerHealth >> maxEnemies >> towerPower) ||
         towerHealth <= 0 || maxEnemies <= 0 || towerPower <= 0)
     {
-        std::cerr << "Invalid header. Expected: TH N TP (all positive).\n";
+        cout << "Invalid header. Expected: TH N TP (all positive).\n";
         return false;
     }
 
     // ---- 2) the enemies lines ----
-    LinkedList<int> usedIDs;      // to make sure no ID is repeated
-    int lastArrival = -1;         // to make sure the file is sorted by arrival time
+    LinkedList<int> usedIDs;      // to make sure no ID is repeated(Stores IDs that have already appeared.)
+    int lastArrival = -1;         // to make sure the file is sorted by arrival time(Stores the previous enemy's arrival time.)
     int id, type, arrivalTime, power, reloadPeriod;
     double health;
     char regionChar;
     int healers = 0;
     bool markerFound = false;     // did we see the final -1 ?
 
-    while (input >> id)
+    while (input >> id)//"Keep reading an ID from the file while reading succeeds."
     {
         if (id == -1)             // end of the file
         {
             markerFound = true;
             break;
         }
-
+        //Remember, we already read the enemy ID.Now we read the remaining six values.
         if (!(input >> type >> arrivalTime >> health >> power >> reloadPeriod >> regionChar))
         {
-            std::cerr << "Malformed enemy record for ID " << id << ".\n";
+            cout << "Malformed enemy record for ID " << id << ".\n";
             return false;
         }
 
-        const int region = CharToRegion(regionChar);
+        const int region = CharToRegion(regionChar);//CharToRegion('A') Returns A_REG. We store the result in int region.
         if (id < 0 || type < 1 || type > 4 || arrivalTime < 0 ||
             health <= 0 || power < 0 || reloadPeriod < 0 || region < 0)
         {
-            std::cerr << "Invalid data in enemy record ID " << id << ".\n";
+            cout << "Invalid data in enemy record ID " << id << ".\n";
             return false;
         }
         if (arrivalTime < lastArrival)
         {
-            std::cerr << "Enemy records must be sorted by arrival time.\n";
+            cout << "Enemy records must be sorted by arrival time.\n";
             return false;
         }
 
@@ -113,12 +124,12 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
             used = used->getNext();
         if (used != 0)
         {
-            std::cerr << "Duplicate enemy ID: " << id << "\n";
+            cout<< "Duplicate enemy ID: " << id << "\n";
             return false;
         }
         if (usedIDs.getCount() >= MaxEnemyCount)
         {
-            std::cerr << "Input exceeds MaxEnemyCount (" << MaxEnemyCount << ").\n";
+            cout << "Input exceeds MaxEnemyCount (" << MaxEnemyCount << ").\n";
             return false;
         }
 
@@ -157,7 +168,7 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
         if (!battle.AddInactiveEnemy(enemy, arrivalTime))
         {
             delete enemy;
-            std::cerr << "Could not add enemy to Battle.\n";
+            cout << "Could not add enemy to Battle.\n";
             return false;
         }
 
@@ -186,7 +197,7 @@ bool FileManager::LoadInputFile(const std::string& filename, Battle& battle)
 }
 
 // ============================================================================
-//  PHASE 2 : SIMULATION HELPERS
+//  PHASE 2 : a)SIMULATION HELPERS
 // ============================================================================
 
 int FileManager::GetEnemyTotal() const
@@ -226,7 +237,7 @@ GameStatus FileManager::CalculateGameStatus(Battle& battle) const
 }
 
 // ============================================================================
-//  PHASE 2 : WRITING THE OUTPUT FILE - small helper functions
+//  PHASE 2 :b) WRITING THE OUTPUT FILE - small helper functions
 // ============================================================================
 
 //Column	Name	            Meaning
@@ -340,7 +351,7 @@ void FileManager::Merge(Enemy* killed[], Enemy* temp[], int left, int mid, int r
 }
 
 // ============================================================================
-//  PHASE 2 : WRITING THE OUTPUT FILE
+//  PHASE 2 :c) WRITING THE OUTPUT FILE
 // ============================================================================
 //
 //  Output file layout:
@@ -360,7 +371,11 @@ bool FileManager::SaveOutputFile(const std::string& filename, Battle& battle) co
        cout << "Cannot create output file: " << filename << "\n";
         return false;
     }
+    // fixed (It is a built-in I/O manipulator in C++.It is defined in the <iomanip> header.)
+    // Displays floating - point numbers in fixed - point notation.Shows digits after the decimal point.
 
+    // setprecision(2)
+    // Sets the number of digits after the decimal point to 2 when used with fixed.
     out << fixed << setprecision(2);   // numbers with 2 digits after the point
 
     // ---- 1) get the killed enemies and sort them ----
