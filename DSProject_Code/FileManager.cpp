@@ -1,19 +1,22 @@
-#include "FileManager.h"
-#include "Battle.h"
-#include "Enemies/Fighter.h"
-#include "Enemies/Healer.h"
-#include "Enemies/Freezer.h"
-#include "Enemies/Poisoner.h"
+#include "FileManager.h"           // declaration of the FileManager class (this file implements it)
+#include "Battle.h"                // Battle: receives the enemies / tower data and gives back the results
+#include "Enemies/Fighter.h"       // Fighter class: created for enemy type 1
+#include "Enemies/Healer.h"        // Healer class: created for enemy type 2
+#include "Enemies/Freezer.h"       // Freezer class: created for enemy type 3
+#include "Enemies/Poisoner.h"      // Poisoner class: created for enemy type 4
 
-#include <fstream>
-#include <iostream>
-#include <iomanip>      // Used to format output: setprecision, fixed
-#include <cctype>      // for: toupper()
-using namespace std;
+#include <fstream>                 // ifstream / ofstream: read the input file and write the output file
+#include <iostream>                // cout: prints the error messages in the console
+#include <iomanip>                 // setprecision: number of digits after the decimal point in the output file
+#include <cctype>                  // toupper(): accepts small and capital region letters
+using namespace std;               // lets us write string, cout, ifstream ... without the std:: prefix
 
 // ============================================================================
 //  Constructor
 // ============================================================================
+// Constructor: prepares an empty FileManager. EnemyTotal and LastArrivalTime
+// start at zero and all the places of the AllEnemies array are set to null, so
+// no enemy is remembered until LoadInputFile reads the input file.
 FileManager::FileManager()
 {
     EnemyTotal = 0;
@@ -28,8 +31,10 @@ FileManager::FileManager()
 //  PHASE 1 : READING THE INPUT FILE
 // ============================================================================
 
-// Converts 'A','B','C','D' (small or capital) to the REGION enum.
-// Returns -1 if the letter is not a valid region.
+// CharToRegion: converts the region letter of the input file to the REGION enum.
+// 'A', 'B', 'C' and 'D' (small or capital letters, because of toupper) give
+// A_REG, B_REG, C_REG and D_REG. Any other character is not a valid region and
+// the function returns -1, which makes LoadInputFile reject the enemy record.
 int FileManager::CharToRegion(char regionChar) const
 {
     switch (static_cast<char>(toupper(static_cast<unsigned char>(regionChar))))
@@ -51,12 +56,29 @@ int FileManager::CharToRegion(char regionChar) const
 //6-Add the enemies to Battle.
 //7-Save their pointers in AllEnemies.
 
-// Reads the whole input file.
-//   Line 1      : TH N TP            (tower health, max enemies per step, tower power)
-//   Other lines : S TYP T H POW RLD REG   (one line per enemy)
-//   Last line   : -1
-// Every enemy is created once, given to the Battle, and its pointer is also
-// remembered in AllEnemies[] so we can write the statistics later.
+// LoadInputFile: reads the whole input file, creates the enemies and gives them
+// to the Battle. Returns true if the file is valid; on the first problem it
+// prints the reason with cout and returns false.
+// File format:
+//    line 1      : TH N TP   (tower health, max enemies per step, tower power)
+//    other lines : S TYP T H POW RLD REG   (one line per enemy)
+//    last line   : -1
+// Steps:
+//   1) open the file and read the first line; TH, N and TP must be positive
+//   2) keep reading enemy records until the -1 marker. For every record check:
+//      the type is 1..4, the values are not negative (health must be > 0), the
+//      region letter is valid, the arrival time is not smaller than the previous
+//      one (the file must be sorted), the ID was not used before (the used IDs
+//      are kept in a LinkedList) and the number of enemies is <= MaxEnemyCount
+//   3) create the correct derived enemy with new (1 fighter, 2 healer, 3 freezer,
+//      4 poisoner) with its own color, set its state to Inactive and give it to
+//      Battle::AddInactiveEnemy. From now on Battle OWNS the enemy; FileManager
+//      only stores its pointer in AllEnemies to write the statistics later
+//   4) after the loop the -1 marker must have been found and the healers must
+//      not be more than 20% of all the enemies
+//   5) finally the tower data is given to the Battle (SetTowersData)
+// The enemies that were already given to the Battle when an error happens are
+// deleted later by the Battle destructor.
 bool FileManager::LoadInputFile(const string& filename, Battle& battle)
 {
     // start from a clean memory list (in case the function is called twice)
@@ -66,7 +88,7 @@ bool FileManager::LoadInputFile(const string& filename, Battle& battle)
     ifstream input(filename.c_str());
     if (!input.is_open())
     {
-       cout << "Cannot open input file: " << filename << "\n";
+        cout << "Cannot open input file: " << filename << "\n";
         return false;
     }
 
@@ -124,7 +146,7 @@ bool FileManager::LoadInputFile(const string& filename, Battle& battle)
             used = used->getNext();
         if (used != 0)
         {
-            cout<< "Duplicate enemy ID: " << id << "\n";
+            cout << "Duplicate enemy ID: " << id << "\n";
             return false;
         }
         if (usedIDs.getCount() >= MaxEnemyCount)
@@ -200,19 +222,24 @@ bool FileManager::LoadInputFile(const string& filename, Battle& battle)
 //  PHASE 2 : a)SIMULATION HELPERS
 // ============================================================================
 
+// GetEnemyTotal: returns the number of enemies that were loaded from the input
+// file (the number of pointers stored in AllEnemies).
 int FileManager::GetEnemyTotal() const
 {
     return EnemyTotal;
 }
 
+// GetLastArrivalTime: returns the arrival time of the last enemy of the input
+// file (the file is sorted, so it is the biggest arrival time).
 int FileManager::GetLastArrivalTime() const
 {
     return LastArrivalTime;
 }
 
-// The simulation is finished when:
-//   (a) no enemy is left (all of them are killed), or
-//   (b) all four towers are destroyed.
+// IsSimulationFinished: tells main when to stop the silent-mode loop. It returns
+// true when every enemy is killed (the number of Killed enemies equals the
+// number of loaded enemies) or when all the towers of the castle are destroyed.
+// Otherwise the simulation must continue.
 bool FileManager::IsSimulationFinished(Battle& battle) const
 {
     if (CountKilled() == EnemyTotal)
@@ -224,7 +251,12 @@ bool FileManager::IsSimulationFinished(Battle& battle) const
     return false;
 }
 
-// Decides how the game ended (see the "Game Rules" in the project document)
+// CalculateGameStatus: decides the result of the game (see the "Game Rules" of
+// the project document):
+//    GAME_WIN   : all the enemies are killed
+//    GAME_LOSS  : all the towers are destroyed
+//    GAME_DRAWN : anything else
+// It is used by the output file and by main to print the result.
 GameStatus FileManager::CalculateGameStatus(Battle& battle) const
 {
     if (CountKilled() == EnemyTotal)                  // all enemies are killed
@@ -249,12 +281,15 @@ GameStatus FileManager::CalculateGameStatus(Battle& battle) const
 
 
 
+// GetKillTime: returns KTS, the time step in which a killed enemy died:
+//     KTS = ArrivalTime + LT       (because LT = KilledTime - ArrivalTime)
 int FileManager::GetKillTime(const Enemy* e) const
 {
     return e->GetArrivalTime() + e->GetLT();
 }
 
-// counts the enemies whose state is Killed
+// CountKilled: goes over all the loaded enemies (AllEnemies) and returns how many
+// of them are in the Killed state.
 int FileManager::CountKilled() const
 {
     int count = 0;
@@ -264,8 +299,9 @@ int FileManager::CountKilled() const
     return count;
 }
 
-// copies the pointers of the killed enemies into 'killed[]'
-// and returns how many enemies were copied
+// CollectKilled: copies the pointers of all the killed enemies from AllEnemies
+// into the array killed[] (it must be big enough) and returns how many enemies
+// were copied. The enemies themselves are not copied.
 int FileManager::CollectKilled(Enemy* killed[]) const
 {
     int count = 0;
@@ -296,7 +332,10 @@ void FileManager::SortKilled(Enemy* killed[], int size) const
     delete[] temp;
 }
 
-// true if enemy 'a' must be written AFTER enemy 'b' in the output file
+// MustComeAfter: the comparison used by the merge sort. Returns true if enemy a
+// must be written AFTER enemy b in the output file: a has a bigger KTS, or the
+// KTS is equal and a has a bigger FD. (The output must be sorted by KTS and, for
+// the same KTS, by FD, both ascending.)
 bool FileManager::MustComeAfter(const Enemy* a, const Enemy* b) const
 {
     int ktsA = GetKillTime(a);
@@ -308,7 +347,10 @@ bool FileManager::MustComeAfter(const Enemy* a, const Enemy* b) const
     return a->GetFD() > b->GetFD();     // same KTS: the bigger FD comes later
 }
 
-// Sorts killed[left..right]
+// MergeSort: recursive part of the merge sort. It sorts killed[left..right]: if
+// the part has one enemy it is already sorted (stop of the recursion); otherwise
+// it finds the middle, sorts the left half, sorts the right half and merges them.
+// temp[] is the helper array used by Merge.
 void FileManager::MergeSort(Enemy* killed[], Enemy* temp[], int left, int right) const
 {
     if (left >= right)                  // only one enemy: nothing to sort (stop the recursion)
@@ -321,7 +363,12 @@ void FileManager::MergeSort(Enemy* killed[], Enemy* temp[], int left, int right)
     Merge(killed, temp, left, mid, right);      // merge the two sorted halves
 }
 
-// Merges killed[left..mid] and killed[mid+1..right] (both are already sorted)
+// Merge: merges the two sorted halves killed[left..mid] and killed[mid+1..right]
+// into one sorted part. It repeatedly takes the smaller front enemy of the two
+// halves (MustComeAfter decides) and puts it in temp[]; when one half is finished
+// the rest of the other half is copied; at the end the merged part is copied back
+// into killed[]. Taking the left enemy when it "does not have to come after" the
+// right one keeps equal enemies in their old order (the sort is stable). O(n).
 void FileManager::Merge(Enemy* killed[], Enemy* temp[], int left, int mid, int right) const
 {
     int i = left;           // current position in the left half
@@ -363,12 +410,26 @@ void FileManager::Merge(Enemy* killed[], Enemy* temp[], int left, int mid, int r
 //    Game is WIN / LOSS / DRAWN
 //    <statistics>                           <- depends on the game result
 //
-bool FileManager::SaveOutputFile(const std::string& filename, Battle& battle) const
+// SaveOutputFile: writes the output file exactly as the project document
+// describes it. Returns false (and prints a message) if the file can not be
+// created. Steps:
+//   1) collect the killed enemies and sort them (KTS, then FD) with the merge sort
+//   2) write one line "KTS S FD KD LT" for each killed enemy and add its FD and
+//      KD to the sums used for the averages
+//   3) write the total damage of each of the 4 towers (taken from the castle)
+//   4) write "Game is WIN / LOSS / DRAWN"
+//   5) write the statistics. WIN: total number of enemies. LOSS or DRAWN: number
+//      of killed enemies and number of alive enemies (active + inactive). In all
+//      cases the average First-Shot Delay and the average Kill Delay of the killed
+//      enemies (0 if nobody was killed, to avoid dividing by zero)
+// Numbers are written with 2 digits after the decimal point. It must be called
+// BEFORE the Battle is deleted, because the Battle deletes the enemies.
+bool FileManager::SaveOutputFile(const string& filename, Battle& battle) const
 {
-    std::ofstream out(filename.c_str());
+    ofstream out(filename.c_str());
     if (!out.is_open())
     {
-       cout << "Cannot create output file: " << filename << "\n";
+        cout << "Cannot create output file: " << filename << "\n";
         return false;
     }
     // fixed (It is a built-in I/O manipulator in C++.It is defined in the <iomanip> header.)

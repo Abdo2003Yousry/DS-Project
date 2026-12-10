@@ -9,13 +9,16 @@
 #include <cstdlib>   // rand, srand
 #include <ctime>     // time
 #include <sstream>
+using namespace std;   // lets us write string, cout, cin ... without the  prefix
 
 // ---------------------------------------------------------------------------
 // Small helper functions used only inside this file (they are not part of Battle)
 // ---------------------------------------------------------------------------
 
-// Bonus: lets every low-health tower share health with the healthy towers
-// (the real work is done by Tower::ReconstructTowers)
+// ReconstructAllTowers (helper used only inside this file): bonus feature. It
+// collects the pointers of the 4 towers of the castle into an array and calls
+// Tower::ReconstructTowers, which lets every low-health tower share health with
+// the healthy towers (the real work is done inside Tower).
 static void ReconstructAllTowers(Castle& castle)
 {
     Tower* towers[NoOfRegions];
@@ -25,15 +28,18 @@ static void ReconstructAllTowers(Castle& castle)
     Tower::ReconstructTowers(towers, NoOfRegions);
 }
 
-// Copies the health of the 4 towers (A, B, C, D) into healths[] for the GUI
+// GetTowerHealths (helper used only inside this file): copies the current health
+// of the 4 towers (A, B, C, D) into the healths[] array, so the GUI can write
+// them inside the castle.
 static void GetTowerHealths(Castle& castle, double healths[])
 {
     for (int r = A_REG; r <= D_REG; ++r)
         healths[r] = castle.GetTowerHealth(static_cast<REGION>(r));
 }
 
-// The word that describes the game result
-static std::string GameStatusToText(GameStatus status)
+// GameStatusToText (helper used only inside this file): converts the result of
+// the game to the word that is shown to the user: "WIN", "LOSS" or "DRAWN".
+static string GameStatusToText(GameStatus status)
 {
     if (status == GAME_WIN)
         return "WIN";
@@ -42,6 +48,10 @@ static std::string GameStatusToText(GameStatus status)
     return "DRAWN";
 }
 
+// Constructor: starts a new battle. The counters (EnemyCount, TotalEnemies,
+// TimeStep) are zero, the killed counter of every region is zero and the drawing
+// array points to nothing. The enemy lists, the killed list and the castle are
+// created empty automatically.
 Battle::Battle() : EnemyCount(0), TotalEnemies(0), TimeStep(0)
 {
     for (int i = 0; i < NoOfRegions; i++)
@@ -51,12 +61,21 @@ Battle::Battle() : EnemyCount(0), TotalEnemies(0), TimeStep(0)
         BEnemiesForDraw[j] = nullptr;   // no enemy to draw at the start
 }
 
+// Destructor: Battle is the owner of all the enemies, so it deletes every enemy
+// that is still stored in any list (ClearAllEnemies). FileManager::SaveOutputFile
+// must therefore be called BEFORE the Battle object is deleted.
 Battle::~Battle()
 {
     ClearAllEnemies();
 }
 
 
+// AddInactiveEnemy: called by FileManager for every enemy read from the input
+// file. It refuses (returns false) a null pointer, a negative arrival time or
+// more than MaxEnemyCount enemies. Otherwise the enemy is put at the rear of the
+// InactiveEnemies queue (the file is sorted by arrival time, so the front of the
+// queue is always the next enemy to arrive), TotalEnemies is increased and true
+// is returned. The enemy is allocated once and only its pointer is stored.
 bool Battle::AddInactiveEnemy(Enemy* Ptr, int arrivalTime)
 {
     if (Ptr == 0 || arrivalTime < 0 || TotalEnemies >= MaxEnemyCount)
@@ -67,23 +86,32 @@ bool Battle::AddInactiveEnemy(Enemy* Ptr, int arrivalTime)
     return true;
 }
 
+// AddEnemy: a shortcut that adds an enemy using its own arrival time. A null
+// pointer is ignored; otherwise it calls AddInactiveEnemy.
 void Battle::AddEnemy(Enemy* Ptr)
 {
     if (Ptr != 0)
         AddInactiveEnemy(Ptr, Ptr->GetArrivalTime());
 }
 
+// SetTowersData: passes the tower data of the first line of the input file (TH, N,
+// TP) to the castle, which gives them to the 4 towers.
 void Battle::SetTowersData(double health, int maxEnemies, double towerPower)
 {
     BCastle.SetTowersData(health, maxEnemies, towerPower);
 }
 
+// GetCastle: returns a pointer to the castle of the battle, so other classes (for
+// example FileManager) can read the tower damage or check if the towers are
+// destroyed.
 Castle* Battle::GetCastle()
 {
     return &BCastle;
 }
 
 
+// GetActiveCount: returns the total number of active enemies in all the regions
+// (the sum of the counts of the 4 active lists).
 int Battle::GetActiveCount() const
 {
     int total = 0;
@@ -93,6 +121,11 @@ int Battle::GetActiveCount() const
 }
 
 
+// RefreshDrawingArray: rebuilds the BEnemiesForDraw array that the GUI needs. It
+// walks over the active list of every region and stores in the array a pointer to
+// each active enemy (the enemies are NOT copied or re-allocated), and sets
+// EnemyCount to the number of stored pointers (never more than MaxEnemyCount).
+// It must be called after the enemies changed and before drawing.
 void Battle::RefreshDrawingArray()
 {
     EnemyCount = 0;
@@ -107,7 +140,8 @@ void Battle::RefreshDrawingArray()
     }
 }
 
-// number of active enemies of one type inside one region
+// CountActiveOfType: counts the active enemies of the given type inside the given
+// region by walking over the active list of that region. Used by the status bar.
 int Battle::CountActiveOfType(REGION region, enemyType type) const
 {
     int total = 0;
@@ -117,20 +151,22 @@ int Battle::CountActiveOfType(REGION region, enemyType type) const
     return total;
 }
 
-// time step, then one line per region:
-// tower health, active enemies (fighters / healers / freezers), killed so far
+// PrintStatus: builds the text of the status bar and gives it to the GUI. The
+// first line is the time step. Then there is one line for each region with: the
+// health of its tower, the number of active enemies (fighters, healers, freezers
+// and poisoners) and the number of enemies killed so far in that region.
 void Battle::PrintStatus(GUI* pGUI) const
 {
-    std::string lines[NoOfRegions + 1];
+    string lines[NoOfRegions + 1];
 
-    std::ostringstream header;
+    ostringstream header;
     header << "Time Step: " << TimeStep << "   (click to go to the next step)";
     lines[0] = header.str();
 
     for (int region = A_REG; region <= D_REG; ++region)
     {
         REGION r = static_cast<REGION>(region);
-        std::ostringstream line;
+        ostringstream line;
         line << "Region " << static_cast<char>('A' + region)
             << " | Tower Health: " << BCastle.GetTowerHealth(r)
             << " | Active: " << ActiveEnemies[region].getCount()
@@ -147,7 +183,19 @@ void Battle::PrintStatus(GUI* pGUI) const
 
 
 
-// one time step of the game
+// RunStep: one complete time step of the game WITH drawing (interactive mode).
+//   1) release the frozen towers and apply the poison on the towers
+//   2) move the enemies that were already active
+//   3) activate the enemies that arrive now (they stay at 60 meters this step)
+//   4) transport the enemies of destroyed towers to the next alive region
+//   5) the enemies act (fighters damage, freezers freeze, healers heal, ...)
+//   6) the towers fire at the enemies
+//   7) move the killed enemies to the killed list
+//   8) bonus: reconstruct the low-health towers
+//   9) refresh the drawing array, draw the enemies, the time step, the tower health
+//      and the status bar
+//  10) wait for a mouse click before the next time step
+// The caller increases TimeStep after this function returns.
 void Battle::RunStep(GUI* pGUI)
 {
     // 1. Release towers frozen in the previous step
@@ -191,31 +239,38 @@ void Battle::RunStep(GUI* pGUI)
     Point click;
     pGUI->GetPointClicked(click);
 }
-// main function: load the file, repeat time steps, then finish
+
+// RunSimulation: an older all-in-one driver of the simulation. It asks the user
+// for the input file name, loads the file with FileManager (stops if loading
+// fails or the file has no enemies), starts the random numbers, creates the GUI
+// and repeats RunStep until IsGameOver() is true. Then it gets the result of the
+// game, deletes the GUI and deletes all the enemies. It does not write the output
+// file. The final main function does not call it; it uses RunInteractive() or
+// StepOnce() instead.
 void Battle::RunSimulation()
 {
 
-    std::cout << "===== Castle Battle - Phase 2 =====\n";
-    std::cout << "Enter input file name (example: input.txt): ";
-    std::string filename;
-    std::cin >> filename;
+    cout << "===== Castle Battle - Phase 2 =====\n";
+    cout << "Enter input file name (example: input.txt): ";
+    string filename;
+    cin >> filename;
 
     // ---- load towers data and enemies from the file ----
     FileManager fileManager;
     if (!fileManager.LoadInputFile(filename, *this))
     {
-        std::cout << "Input loading failed. Simulation stopped.\n";
+        cout << "Input loading failed. Simulation stopped.\n";
         return;
     }
 
     if (TotalEnemies == 0)
     {
-        std::cout << "The input file contains no enemies.\n";
+        cout << "The input file contains no enemies.\n";
         return;
     }
 
     // start random numbers 
-    std::srand(static_cast<unsigned int>(std::time(0)));
+    srand(static_cast<unsigned int>(time(0)));
 
     GUI* pGUI = new GUI;
 
@@ -241,7 +296,12 @@ void Battle::RunSimulation()
 
 
 
-// move enemies whose arrival time came from Inactive to Active
+// MoveArrivedEnemies: activates the enemies whose arrival time has come. While the
+// enemy at the front of the InactiveEnemies queue has ArrivalTime <= TimeStep it
+// is dequeued (the queue is sorted by arrival time, so the loop stops at the first
+// enemy that has not arrived). If the tower of its region is already destroyed
+// the enemy is sent to the next alive region. Its state becomes Active and it is
+// added to the end of the active list of its region.
 void Battle::MoveArrivedEnemies()
 {
     Enemy* e;
@@ -268,7 +328,10 @@ void Battle::MoveArrivedEnemies()
 
 
 
-// transport enemies to next alive region when their tower is destroyed
+// TransportEnemies: for every region whose tower is destroyed, ALL the active
+// enemies of that region are moved to the next alive region (clockwise, A -> B ->
+// C -> D -> A, skipping destroyed towers). Each enemy keeps the distance it had
+// reached. If all the towers are destroyed nothing is moved.
 void Battle::TransportEnemies()
 {
     for (int r = 0; r < NoOfRegions; r++)
@@ -295,7 +358,12 @@ void Battle::TransportEnemies()
 
 
 
-// move one active enemy from its region list to the killed list
+// KillEnemy: moves one dead enemy out of the game. It is removed from the active
+// list of its region, its state becomes Killed and its kill time is set to the
+// current time step. It is inserted into the KilledEnemies priority queue with the
+// priority -(TimeStep * 100000 + FD), so the smallest kill time (and then the
+// smallest FD) comes out first, and the killed counter of its region is
+// increased. The enemy object is not deleted (it is deleted later by Battle).
 void Battle::KillEnemy(Enemy* e)
 {
     ActiveEnemies[e->GetRegion()].remove(e);   // remove from active list
@@ -312,7 +380,10 @@ void Battle::KillEnemy(Enemy* e)
 
 
 
-// delete every enemy that Battle still owns 
+// ClearAllEnemies: deletes every enemy that Battle still owns: first the enemies
+// that never arrived (inactive queue), then the active enemies of each region and
+// finally the killed enemies. Every enemy is stored in exactly one of these
+// containers, so each one is deleted exactly once. The drawing counter is reset.
 void Battle::ClearAllEnemies()
 {
 
@@ -337,8 +408,8 @@ void Battle::ClearAllEnemies()
 
 
 //abdelrhman
-// called at the start of every time step:
-// release the towers that were frozen in the previous step
+// UpdateTowersFreeze: called at the start of every time step. It releases every
+// tower that was frozen in the previous step (a freeze lasts one time step).
 void Battle::UpdateTowersFreeze()
 {
     for (int r = A_REG; r <= D_REG; ++r)
@@ -346,8 +417,9 @@ void Battle::UpdateTowersFreeze()
 }
 
 
-// every active enemy moves one step toward its tower
-// (frozen enemies and the slow-down below half health are handled inside Enemy::Move)
+// MoveEnemies: moves every active enemy of every region one step toward its tower
+// by calling Enemy::Move. Frozen enemies and the slower movement of enemies below
+// half health are handled inside Enemy::Move.
 void Battle::MoveEnemies()
 {
     for (int r = A_REG; r <= D_REG; ++r)
@@ -358,7 +430,9 @@ void Battle::MoveEnemies()
 }
 
 
-// true when the simulation must stop (WIN or LOSS)
+// IsGameOver: returns true when the simulation must stop: either no enemy is
+// left (the inactive queue is empty and there are no active enemies, so the game
+// is won) or all the towers are destroyed (the game is lost).
 bool Battle::IsGameOver() const
 {
     // 1) no enemies left (nobody waiting, nobody fighting) => WIN
@@ -373,7 +447,8 @@ bool Battle::IsGameOver() const
 }
 
 
-// total number of killed enemies in all regions
+// GetKilledTotal: returns the number of enemies killed so far in all the regions
+// (the sum of the 4 killed counters).
 int Battle::GetKilledTotal() const
 {
     int total = 0;
@@ -383,7 +458,8 @@ int Battle::GetKilledTotal() const
 }
 
 
-// WIN: all enemies killed, LOSS: all towers destroyed
+// GetGameStatus: decides the result of the game. GAME_WIN if all the enemies are
+// killed, GAME_LOSS if all the towers are destroyed, and GAME_DRAWN otherwise.
 GameStatus Battle::GetGameStatus() const
 {
     if (GetKilledTotal() == TotalEnemies)
@@ -396,13 +472,17 @@ GameStatus Battle::GetGameStatus() const
 }
 
 
-// total number of enemies loaded from the input file
+// GetTotalEnemies: returns the total number of enemies that were loaded from the
+// input file.
 int Battle::GetTotalEnemies() const
 {
     return TotalEnemies;
 }
 
-// copy of the killed list; the caller can empty the copy
+// GetKilledEnemies: returns a COPY of the killed list (the function returns the
+// queue by value, so the copy constructor of PriorityQueue is used). The caller
+// can empty the copy with extractMax to read the enemies sorted by kill time and
+// FD without changing the original list.
 PriorityQueue<Enemy*> Battle::GetKilledEnemies() const
 {
     return KilledEnemies;                        // without & after here (PriorityQueue<Enemy*>), c++ create copy 
@@ -411,8 +491,13 @@ PriorityQueue<Enemy*> Battle::GetKilledEnemies() const
 
 
 
-// every active enemy acts on the tower of its region:
-// fighter -> damages the tower, freezer -> throws ice, healer -> heals a nearby enemy
+// EnemiesAct: lets the active enemies act on the tower of their region. Regions
+// whose tower is destroyed are skipped (their enemies will be transported). For
+// each other region the active list is copied into an array (healers need it to
+// find the enemies near them) and Act() is called for every enemy: fighters damage
+// the tower, freezers throw ice, poisoners throw poison and healers heal a nearby
+// enemy. Act() is virtual, so each enemy type does its own work. The temporary
+// array is deleted at the end.
 void Battle::EnemiesAct()
 {
     for (int r = A_REG; r <= D_REG; ++r)
@@ -434,7 +519,8 @@ void Battle::EnemiesAct()
 }
 
 
-// every tower fires (bullets / ice) at the highest-priority enemies of its own region
+// TowersFire: every tower fires at the highest-priority enemies of its own region
+// (bullets or ice). The tower itself checks if it is destroyed or frozen.
 void Battle::TowersFire()
 {
     for (int r = A_REG; r <= D_REG; ++r)
@@ -442,7 +528,10 @@ void Battle::TowersFire()
 }
 
 
-// move every enemy whose health reached zero from the active lists to the killed list
+// CollectKilledEnemies: goes over the active list of every region and moves every
+// enemy whose health reached zero to the killed list (KillEnemy). The pointer to
+// the next node is saved BEFORE the call, because KillEnemy deletes the current
+// node of the list.
 void Battle::CollectKilledEnemies()
 {
     for (int r = A_REG; r <= D_REG; ++r)
@@ -464,11 +553,13 @@ void Battle::CollectKilledEnemies()
 //  PHASE 2 : RUN MODES
 // ============================================================================
 
-// SILENT MODE
-// Does ONE complete time step of the battle (arrive, move, act, fire, collect
-// killed enemies) and then moves the time forward by one.
-// There is no drawing and no waiting for a mouse click, so main can call this
-// function in a loop and finish the whole game very quickly.
+// StepOnce (SILENT MODE): does ONE complete time step without any drawing and
+// without waiting for a mouse click, then moves the time forward by one. The
+// order is: release frozen towers, apply poison, move the enemies, activate the
+// arrived enemies, transport the enemies of destroyed towers, enemies act, towers
+// fire, collect the killed enemies, reconstruct the low towers (bonus), refresh
+// the drawing array and increase TimeStep. main calls it in a loop until the
+// simulation is finished, so the whole game runs very quickly.
 void Battle::StepOnce()
 {
     UpdateTowersFreeze();
@@ -485,13 +576,14 @@ void Battle::StepOnce()
     ++TimeStep;
 }
 
-// INTERACTIVE MODE
-// Runs the whole battle with the GUI: after each time step the enemies are
-// drawn, the status bar is printed, and the program waits for a mouse click
-// before starting the next step.
-// It is the same loop as RunSimulation(), but it does NOT ask for the input
-// file name and does NOT load the file, because main and FileManager already
-// did that before calling this function.
+// RunInteractive (INTERACTIVE MODE): runs the whole battle with the GUI. It
+// creates the window, waits for a click to start and then repeats RunStep (draw,
+// status bar, wait for a click) and increases TimeStep while there are enemies
+// (not arrived yet or active) and at least one tower is alive. When the battle is
+// over it draws the last state, shows the result of the game (WIN / LOSS /
+// DRAWN), waits for a last click and closes the window. It does NOT ask for the
+// input file name or load the file, because main and FileManager already did that
+// before calling it.
 void Battle::RunInteractive()
 {
     GUI* pGUI = new GUI;     // creates the window
@@ -525,8 +617,9 @@ void Battle::RunInteractive()
 
     delete pGUI;     // closes the window
 }
-// called at the start of every time step:
-// every tower takes the damage of the poison that is still active on it
+
+// ApplyTowersPoison: called at the start of every time step. Every tower takes the
+// damage of the poison that is still active on it (Tower::ApplyPoison).
 void Battle::ApplyTowersPoison()
 {
     for (int r = A_REG; r <= D_REG; ++r)

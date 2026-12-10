@@ -7,7 +7,9 @@
 
 //// Initialization ////
 
-//Sets the tower to default values (zero) until the real data arrives
+// Constructor: sets every attribute to a safe default (health, power and N are
+// zero, not frozen, no ice, no poison, no shots fired yet, region A) until the
+// real data arrives from the input file through SetData.
 Tower::Tower()
 {
     Region = A_REG;			    // region this tower protects
@@ -27,8 +29,12 @@ Tower::Tower()
     SetHealth(InitHealth);
 }
 
-//Receives the input file data (region, TH, N, TP) and stores it in the attributes. 
-//Called from Castle::SetTowersData
+// SetData: stores the data of the input file in the tower. Called for every tower
+// by Castle::SetTowersData.
+//   region = the region the tower protects      TH = starting health
+//   N      = max enemies shot per time step      TP = tower power
+// The current health is set to TH, and the freezing threshold is set to 10% of the
+// initial health: the tower freezes when the accumulated ice reaches it.
 void Tower::SetData(REGION region, double TH, int N, double TP)
 {
     Region = region;
@@ -43,14 +49,20 @@ void Tower::SetData(REGION region, double TH, int N, double TP)
 
 //// Getters & Setters ////
 
+// SetRegion: changes the region that this tower protects.
 void Tower::SetRegion(REGION r)
 {
     Region = r;
 }
+
+// SetMaxTargets: changes N, the maximum number of enemies the tower can shoot in
+// one time step.
 void Tower::SetMaxTargets(int n)
 {
     MaxEnemies = n;
 }
+
+// SetFirePower: changes the tower power (TP) used in the bullet damage formula.
 void Tower::SetFirePower(double p)
 {
     Power = p;
@@ -58,7 +70,8 @@ void Tower::SetFirePower(double p)
 
 //////////////////////////////////
 
-//Sets the health. If the value is zero or less, health becomes 0 (the tower is killed)
+// SetHealth: sets the current health to h. A value of zero or less becomes 0
+// (the tower is destroyed), so the health is never negative.
 void Tower::SetHealth(double h)
 {
     if (h > 0)
@@ -67,45 +80,47 @@ void Tower::SetHealth(double h)
         Health = 0;
 }
 
-//Returns the current health, used by the status bar
+// GetHealth: returns the current health of the tower (shown by the status bar
+// and inside the castle in the GUI).
 double Tower::GetHealth() const
 {
     return Health;
 }
 
-//Returns the region this tower protects
+// GetRegion: returns the region (A, B, C or D) that this tower protects.
 REGION Tower::GetRegion() const
 {
     return Region;
 }
 
-//Returns the tower power
+// GetFirePower: returns the tower power TP.
 double Tower::GetFirePower() const
 {
     return Power;
 }
 
-//Returns N, the maximum number of enemies per time step
+// GetMaxTargets: returns N, the maximum number of enemies the tower can shoot in
+// one time step.
 int Tower::GetMaxTargets() const
 {
     return MaxEnemies;
 }
 
-//Returns the total damage taken, 
-//used by the output file
+// GetTotalDamage: returns the total damage this tower received from the enemies
+// (fighters and poison) from the beginning. It is written in the output file.
 double Tower::GetTotalDamage() const
 {
     return TotalDamage;
 }
 
-//Returns true if health is zero or less
-//// Health <= 0
+// IsDestroyed: returns true when the health is zero or less. A destroyed tower
+// does not shoot, and its enemies are transported to the next alive region.
 bool Tower::IsDestroyed() const
 {
     return Health <= 0;
 }
 
-//Returns true if the tower is frozen
+// IsFrozen: returns true while the tower is frozen. A frozen tower can not shoot.
 bool Tower::IsFrozen() const
 {
     return Frozen;
@@ -114,8 +129,10 @@ bool Tower::IsFrozen() const
 
 //// Attacks ////
 
-//Decreases health and increases TotalDamage. Called by the Fighter
-//// Damage (fighter -> tower) = (K / distance) * power
+// ReceiveDamage: the tower takes damage d from an enemy (called by the fighter,
+// with d = (K / distance) * power, and by ApplyPoison). The damage is limited to
+// the remaining health, so the health never becomes negative. The damage that was
+// really taken is added to TotalDamage (used in the output file).
 void Tower::ReceiveDamage(double d)
 {
     if (d > Health)     d = Health;   // damage cannot exceed the remaining health
@@ -123,8 +140,12 @@ void Tower::ReceiveDamage(double d)
     TotalDamage += d;
 }
 
-//Adds to the accumulated ice, and freezes the tower when the threshold is reached. 
-//Called by the Freezer. Ignored if the tower is already frozen
+// ReceiveIce: the tower receives an amount of ice from a Freezer.
+//   * If the tower is already frozen the ice has no effect.
+//   * One ice shot is limited to half of the freezing threshold, so the threshold
+//     can never be reached by a single shot.
+//   * The ice is added to IceAccumulated. When it reaches the threshold the tower
+//     becomes frozen and the accumulated ice starts again from zero.
 void Tower::ReceiveIce(double ice)
 {
     if (Frozen)     return;
@@ -145,8 +166,8 @@ void Tower::ReceiveIce(double ice)
 
 //// Freeze ////
 
-//Called at the start of each step to release the tower, 
-//since freezing lasts one time step
+// UpdateFreezeState: called by Battle at the start of every time step. It
+// releases the tower, because a freeze lasts only one time step.
 void Tower::UpdateFreezeState()
 {
     Frozen = false;
@@ -156,9 +177,14 @@ void Tower::UpdateFreezeState()
 
 //// Fire ////
 
-//Randomly decides between bullet and ice, 
-//// with ice never exceeding 20% of all fires
-//// At random time steps the tower fires ice
+// DecideFireType: decides if the next shot is ICE (returns true) or a BULLET
+// (returns false). At random time steps the tower fires ice instead of bullets,
+// but the ice shots may never exceed 20% of all the shots:
+//   * allowIce : (IceShots + 1) <= 0.2 * (totalShots + 1), i.e. after this shot
+//                the ice would still be at most 20% of all fires
+//   * timeForIce : currentTime >= NextIceTime
+// When both are true the tower fires ice and chooses randomly the next time it is
+// allowed to fire ice again: NextIceTime = currentTime + (1 .. MaxIceWait).
 bool Tower::DecideFireType(int currentTime)
 {
     //ice never exceed 20% of all fires
@@ -181,9 +207,15 @@ bool Tower::DecideFireType(int currentTime)
     return false;
 }
 
-//Computes the priority of one enemy using a formula
-//with at least three factors (distance, power, type, remaining reload, ...)
-//* priority = 10.0 / distance + power + typeWeight - remainingReload
+// CalcPriority: calculates the priority of an enemy; the tower shoots the enemies
+// with the highest priority first. The formula uses four factors:
+//     priority = 10 / distance + power + typeWeight - remainingReload
+//   * distance        : a closer enemy is more dangerous
+//   * power           : a stronger enemy is more dangerous
+//   * type weight     : freezer = 3, healer = 2, any other type = 1
+//   * remainingReload : time steps left until the enemy can act again (never
+//                       negative); an enemy that is about to act has a higher
+//                       priority than one that has just acted
 double Tower::CalcPriority(Enemy* e, int currentTime) const
 {
     double weight = 1; //Fighter_Type
@@ -203,8 +235,12 @@ double Tower::CalcPriority(Enemy* e, int currentTime) const
     return priority;
 }
 
-//Picks the N highest-priority enemies from the active list, 
-//stores them in targets[], and returns their count
+// SelectTargets: chooses the enemies to shoot in this time step. It walks over the
+// active enemies of the region, inserts each one in a PriorityQueue with the
+// priority of CalcPriority, and then extracts the N (MaxEnemies) enemies with the
+// highest priority. The chosen enemies are stored in targets[] and their number is
+// returned (it can be less than N if the region has fewer enemies).
+// Complexity: O(n log n) for n active enemies.
 int Tower::SelectTargets(LinkedList<Enemy*>& active, Enemy* targets[], int currentTime)
 {
     PriorityQueue<Enemy*> PriQueue;
@@ -235,8 +271,13 @@ int Tower::SelectTargets(LinkedList<Enemy*>& active, Enemy* targets[], int curre
 
 //// Attacking ////
 
-//The main function. Returns if the tower is destroyed or frozen; 
-//otherwise selects the targets and fires a bullet or ice at each one
+// Fire: the main function of the tower, called once per time step by Battle.
+// Nothing happens if the tower is destroyed, frozen or has N <= 0. Otherwise:
+//   1) SelectTargets chooses at most N enemies of the region
+//   2) for every chosen enemy DecideFireType decides the type of the shot:
+//      FireIce (the enemy is frozen) or FireBullet (the enemy takes damage)
+//   3) the temporary targets array is deleted
+// Each chosen enemy receives exactly one shot per time step.
 void Tower::Fire(LinkedList<Enemy*>& active, int currentTime)
 {
     if (IsDestroyed() || IsFrozen() || MaxEnemies <= 0)     return;
@@ -259,9 +300,11 @@ void Tower::Fire(LinkedList<Enemy*>& active, int currentTime)
     delete[] targets;
 }
 
-//Computes DTE and applies it to the enemy (K = 2 for healers), 
-//and records the first shot time
-//// Damage (tower -> enemy) = (1 / distance) * TP * (1 / K)
+// FireBullet: shoots enemy e with a bullet. The damage is
+//     DTE = (1 / distance) * TP * (1 / K)      with K = 2 for healers, 1 otherwise
+// so a healer takes half of the damage. The first shot time of the enemy is
+// recorded (statistics), the enemy takes the damage (Enemy::TakeDamage, which also
+// records the kill time if it dies) and the bullet counter is increased.
 void Tower::FireBullet(Enemy* e, int currentTime)
 {
     double k = 1;   //Other types
@@ -274,8 +317,11 @@ void Tower::FireBullet(Enemy* e, int currentTime)
     BulletShots++;
 }
 
-//Computes the freeze duration, freezes the enemy, and records the first shot time
-//* freezeSteps = 3 if distance <= 10, otherwise 1 
+// FireIce: shoots enemy e with ice instead of a bullet (no damage is caused).
+// The enemy is frozen for 3 time steps if it is 10 meters or closer to the tower,
+// otherwise for 1 time step. The freeze starts from the next time step. The first
+// shot time of the enemy is recorded (statistics) and the ice counter is
+// increased (used to keep the ice fires under 20% of all fires).
 void Tower::FireIce(Enemy* e, int currentTime)
 {
     int freezeSteps = 1;
@@ -287,9 +333,10 @@ void Tower::FireIce(Enemy* e, int currentTime)
 }
 //// Poison ////
 
-//Called by the Poisoner. The new poison lasts PoisonDuration time steps
-//and is ADDED on top of any poison that is still active (stacking).
-//Like ice, it has no effect on a frozen tower
+// ReceivePoison: the tower receives poison from a Poisoner. The poison lasts
+// PoisonDuration time steps: poisonPerStep is ADDED to every slot of PoisonSlots,
+// on top of the poison that is still active (stacking). Like ice, poison has no
+// effect on a frozen tower, and a destroyed tower ignores it.
 void Tower::ReceivePoison(double poisonPerStep)
 {
     if (Frozen || IsDestroyed())     return;
@@ -298,8 +345,12 @@ void Tower::ReceivePoison(double poisonPerStep)
         PoisonSlots[i] += poisonPerStep;
 }
 
-//Called once at the start of every time step by Battle.
-//Takes the poison damage of this step, then shifts the slots forward by one step
+// ApplyPoison: called by Battle once at the start of every time step. It takes the
+// poison damage of this step (PoisonSlots[0]), shifts all the slots forward by one
+// step (the oldest poison expires) and then:
+//   * if the tower is destroyed the remaining poison is cleared
+//   * otherwise the damage is limited to PoisonCapPercent of the initial health
+//     and applied with ReceiveDamage (so it is also counted in TotalDamage)
 void Tower::ApplyPoison()
 {
     double damage = PoisonSlots[0];
@@ -324,7 +375,7 @@ void Tower::ApplyPoison()
         ReceiveDamage(damage);       // also adds to TotalDamage (used in the output file)
 }
 
-//Returns true while any poison is still active (used by the status bar)
+// IsPoisoned: returns true while any poison is still active on the tower.
 bool Tower::IsPoisoned() const
 {
     for (int i = 0; i < PoisonDuration; i++)
@@ -350,8 +401,9 @@ bool Tower::IsLowHealth() const
     return Health < LOW_HEALTH_PERCENT * InitHealth;
 }
 
-// A tower can give health to others only if it is alive and NOT low
-// (health is 20% or more of its initial health)
+// CanDonateHealth: returns true if this tower is allowed to give health to a low
+// tower, which means it is alive and not low (its health is 20% or more of its
+// initial health).
 bool Tower::CanDonateHealth() const
 {
     return !IsDestroyed() && !IsLowHealth();

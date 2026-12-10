@@ -13,7 +13,16 @@ const color POISONER_CLR = PURPLE;
 // Forward declaration
 class Tower;
 
-// Enemy is the base class of each type of enemy
+// Enemy  (abstract base class of every enemy type)
+// Holds everything that all enemies share: ID, color, region, distance from the
+// tower (60 down to 2), health / original health, power, state, type, arrival
+// time, reload period and the time stamps needed for the statistics (first shot
+// time, killed time, freeze end time, last action time).
+// It also contains the common behaviour: moving, taking damage, being healed,
+// being frozen and the reload logic. What an enemy DOES to the tower when it acts
+// is different for each type, so Act() is a pure virtual function that each
+// derived class (Fighter, Healer, Freezer, Poisoner) must implement.
+// Battle only keeps Enemy* pointers, so polymorphism chooses the right Act().
 class Enemy
 {
 protected:
@@ -39,7 +48,7 @@ protected:
 
     int FirstShotTime;       // First time enemy was hit
     int KilledTime;          // Time enemy was killed
-    
+
 
 public:
 
@@ -80,7 +89,7 @@ public:
     void SetReloadPeriod(int period);//Done
     void SetState(enemyState state);//Done
 
-  
+
     // Statistics
     void SetFirstShotTime(int time);//Done
     void SetKilledTime(int time);//Done
@@ -90,10 +99,19 @@ public:
     int GetLT() const; //done
 
     // Movement
-    void Move(int currentTime) ;//Done
+    void Move(int currentTime);//Done
     bool CanMove(int currentTime) const;//Done
 
     // Actions
+    // Act (pure virtual): what the enemy does in its action step. Each derived class
+    // implements its own behaviour:
+    //    Fighter  -> damages the tower          Freezer  -> throws ice on the tower
+    //    Poisoner -> throws poison on the tower Healer   -> heals a nearby enemy
+    // tower   : the tower of the enemy's region
+    // enemies : array of the active enemies of the same region (needed by the healer)
+    // count   : number of items in the enemies array
+    // currentTime : the current time step (used for the reload / freeze checks)
+    // Because it is pure virtual, Enemy itself can not be created.
     virtual void Act(Tower* tower, Enemy* enemies[],
         int count, int currentTime) = 0;
 

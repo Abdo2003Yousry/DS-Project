@@ -6,6 +6,19 @@ class Enemy;
 template <class T>
 class LinkedList;
 
+// Tower
+// One of the 4 towers of the castle. A tower protects ONE region: it can only
+// shoot the enemies of that region and only the enemies of that region attack it.
+// It stores its health, power and N (the maximum number of enemies it can shoot
+// per time step), its freeze state, the ice accumulated on it, the poison that is
+// still active on it and the total damage it received (written in the output file).
+// What a tower does:
+//   * Fire        : chooses up to N enemies with the highest priority and shoots
+//                   each one with a bullet or, at random times, with ice
+//   * ReceiveXxx  : takes damage from fighters, ice from freezers and poison from
+//                   poisoners (a frozen tower is only affected by fighters)
+//   * Reconstruction (bonus): a tower with very low health shares health with the
+//                   healthy towers (ReconstructTowers)
 class Tower
 {
 private:
