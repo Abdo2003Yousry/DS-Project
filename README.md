@@ -1,6 +1,3 @@
-تمام، شيلت عمود الـ Role وقسم الكلية. دي النسخة المعدلة كاملة:
-
-````markdown
 # 🏰 Castle Battle Simulation
 
 A C++ simulation of a castle defending itself against waves of enemies. The castle has **4 towers** (regions A, B, C, D). Enemies arrive over time, walk toward their tower, and attack it, while each tower fires back at the highest-priority enemies in its region.
@@ -219,4 +216,3 @@ Average Kill Delay = 42.88
 | `test6_moderate_castle_strong_enemy_focused_AB.txt` | Enemies focused on regions A and B |
 
 Each test has a matching `_output.txt` file.
-````
