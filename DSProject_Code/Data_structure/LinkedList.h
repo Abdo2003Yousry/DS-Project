@@ -123,4 +123,23 @@ public:
             arr[i++] = p->getItem();
         return arr;
     }
+    // O(1) : removes a specific node using its previous node
+    bool removeNode(Node<T>* prev, Node<T>* cur)
+    {
+        if (cur == nullptr)
+            return false;
+
+        if (prev == nullptr)
+            head = cur->getNext();
+        else
+            prev->setNext(cur->getNext());
+
+        if (cur == tail)
+            tail = prev;
+
+        delete cur;
+        count--;
+
+        return true;
+    }
 };

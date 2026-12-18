@@ -1,6 +1,6 @@
 #pragma once
 #include "..\Defs.h"
-
+#include "..\Data_structure\LinkedList.h"
 class Enemy;
 
 template <class T>
@@ -25,7 +25,7 @@ private:
     /*bool DecideFireType();
     double CalcPriority(Enemy* e, int currentTime) const;
     int SelectTargets(LinkedList<Enemy*>& active, Enemy* targets[], int currentTime);*/
-
+    LinkedList<double> PoisonList;
 public:
 
     //// Initialization ////

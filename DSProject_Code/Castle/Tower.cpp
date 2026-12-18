@@ -299,52 +299,57 @@ void Tower::FireIce(Enemy* e, int currentTime)
 }
 //// Poison ////
 
-//Called by the Poisoner. The new poison lasts PoisonDuration time steps
-//and is ADDED on top of any poison that is still active (stacking).
-//Like ice, it has no effect on a frozen tower
+
+// Called by the Poisoner.
+// Adds the new poison damage to all active time steps.
+// If no poison is active, creates new slots for PoisonDuration time steps.
+// Has no effect on frozen or destroyed towers.
 void Tower::ReceivePoison(double poisonPerStep)
 {
-    if (Frozen || IsDestroyed())     return;
+    if (Frozen || IsDestroyed())
+        return;
 
-    for (int i = 0; i < PoisonDuration; i++)
-        PoisonSlots[i] += poisonPerStep;
+    if (PoisonList.isEmpty())
+    {
+        for (int i = 0; i < PoisonDuration; i++)
+            PoisonList.insertEnd(poisonPerStep);
+    }
+    else
+    {
+        for (Node<double>* p = PoisonList.getHead();
+            p != nullptr;
+            p = p->getNext())
+        {
+            p->setItem(p->getItem() + poisonPerStep);
+        }
+    }
 }
 
-//Called once at the start of every time step by Battle.
-//Takes the poison damage of this step, then shifts the slots forward by one step
+// Called once at the start of every time step by Battle.
+// Applies the damage stored in the first node, then removes it.
+// No shifting is needed because the linked list moves through its head.
 void Tower::ApplyPoison()
 {
-    double damage = PoisonSlots[0];
-
-    for (int i = 0; i < PoisonDuration - 1; i++)    // shift: the oldest poison expires
-        PoisonSlots[i] = PoisonSlots[i + 1];
-    PoisonSlots[PoisonDuration - 1] = 0;
-
     if (IsDestroyed())
     {
-        for (int i = 0; i < PoisonDuration; i++)    // a destroyed tower has nothing to poison
-            PoisonSlots[i] = 0;
+        PoisonList.clear();
         return;
     }
 
-    //total poison per step can never exceed a percentage of the initial health
-    double cap = PoisonCapPercent * InitHealth;
-    if (damage > cap)
-        damage = cap;
+    double damage = 0;
+
+    PoisonList.removeFirst(damage);
 
     if (damage > 0)
-        ReceiveDamage(damage);       // also adds to TotalDamage (used in the output file)
+        ReceiveDamage(damage);
 }
 
-//Returns true while any poison is still active (used by the status bar)
+// Returns true if the tower has any active poison remaining.
+// Used by the status bar.
 bool Tower::IsPoisoned() const
 {
-    for (int i = 0; i < PoisonDuration; i++)
-        if (PoisonSlots[i] > 0)
-            return true;
-    return false;
+    return !PoisonList.isEmpty();
 }
-
 
 //// Reconstruction (Bonus) ////
 

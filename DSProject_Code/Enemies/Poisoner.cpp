@@ -16,7 +16,11 @@ void Poisoner::Act(Tower* tower, Enemy* enemies[], int count, int currentTime)
 {
     if (GetState() == Active && CanAct(currentTime))
     {
-        double poisonPerStep = (GetPower() / GetDistance()) / PoisonDamageDivisor;
+        double K = 1; // k =1 if enemy health >= original health otherwose k=0.5
+
+        if (GetHealth() < GetOriginalHealth() / 2)
+            K = 0.5;
+        double poisonPerStep = ((K *GetPower()) / GetDistance()) / PoisonDamageDivisor;
 
         tower->ReceivePoison(poisonPerStep);
 
