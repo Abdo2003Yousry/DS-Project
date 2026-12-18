@@ -16,10 +16,15 @@ void Leech::Act(Tower* tower, Enemy* enemies[], int count, int currentTime)
 {
     if (GetState() == Active && !IsFrozen(currentTime) && CanAct(currentTime))
     {
-        double damage = GetPower() / GetDistance();
+        double K = 1; // k =1 if enemy health >= original health otherwose k=0.5
+
+        if (GetHealth() < GetOriginalHealth() / 2)
+            K = 0.5;
+
+        double damage = (K * GetPower()) / GetDistance(); // given formula by pdf
 
         double healthBefore = tower->GetHealth();
-        tower->ReceiveDamage(damage);
+        tower->ReceiveDamage(damage); 
         double lost = healthBefore - tower->GetHealth();   // real loss
 
         Heal(lost * LeechRatio);       // Heal never passes OriginalHealth
