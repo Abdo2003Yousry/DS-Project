@@ -304,7 +304,7 @@ void Tower::FireIce(Enemy* e, int currentTime)
 // Has no effect on frozen or destroyed towers.
 void Tower::ReceivePoison(double poisonPerStep)
 {
-    if (Frozen || IsDestroyed())
+    if (IsDestroyed())
         return;
 
     if (PoisonList.isEmpty())
@@ -314,11 +314,17 @@ void Tower::ReceivePoison(double poisonPerStep)
     }
     else
     {
-        for (Node<double>* p = PoisonList.getHead();
-            p != nullptr;
-            p = p->getNext())
+        int count = 0;
+
+        for (Node<double>* p = PoisonList.getHead();p != nullptr;p = p->getNext())
         {
             p->setItem(p->getItem() + poisonPerStep);
+            count++;
+        }
+
+        for (int i = count; i < PoisonDuration; i++)
+        {
+            PoisonList.insertEnd(poisonPerStep);
         }
     }
 }
@@ -336,7 +342,7 @@ void Tower::ApplyPoison()
 
     double damage = 0;
 
-    PoisonList.removeFirst(damage);
+    PoisonList.removeFirst(damage); // return the value at node and then reomve it from the list
 
     if (damage > 0)
         ReceiveDamage(damage);
