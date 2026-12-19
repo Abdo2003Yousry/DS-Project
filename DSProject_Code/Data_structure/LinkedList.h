@@ -15,31 +15,8 @@ private:
     Node<T>* tail;
     int      count;
 
-    void copyFrom(const LinkedList<T>& other)
-    {
-        for (Node<T>* p = other.head; p != nullptr; p = p->getNext())
-            insertEnd(p->getItem());
-    }
-
 public:
     LinkedList() : head(nullptr), tail(nullptr), count(0) {}
-
-    LinkedList(const LinkedList<T>& other)
-        : head(nullptr), tail(nullptr), count(0)
-    {
-        copyFrom(other);
-    }
-
-    LinkedList<T>& operator=(const LinkedList<T>& other)
-    {
-        if (this != &other)
-        {
-            clear();
-            copyFrom(other);
-        }
-        return *this;
-    }
-
     ~LinkedList() { clear(); }
 
     bool isEmpty() const { return count == 0; }

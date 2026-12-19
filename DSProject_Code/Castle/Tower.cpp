@@ -302,7 +302,7 @@ void Tower::FireIce(Enemy* e, int currentTime)
 // Adds the new poison damage to all active time steps.
 // If no poison is active, creates new slots for PoisonDuration time steps.
 // Has no effect on frozen or destroyed towers.
-void Tower::ReceivePoison(double poisonPerStep)
+void Tower::ReceivePoison(double poisonPerStep)        
 {
     if (IsDestroyed())
         return;
@@ -340,7 +340,7 @@ void Tower::ApplyPoison()
         return;
     }
 
-    double damage = 0;
+    double damage = 0;   
 
     PoisonList.removeFirst(damage); // return the value at node and then reomve it from the list
 
@@ -378,23 +378,7 @@ bool Tower::CanDonateHealth() const
     return !IsDestroyed() && !IsLowHealth();
 }
 
-// Goes over the towers one by one. For every LOW tower:
-//   1) the "participants" are: the low tower itself + every tower that can donate
-//      (other low towers and destroyed towers are NOT participants, so they keep
-//       their own health untouched)
-//   2) all the participants' health is added together
-//   3) the total is divided equally between the participants
-//
-// Example (health shown as % of the initial health):
-//     T1 = 19, T2 = 35, T3 = 50, T4 = 19
-//   Turn of T1: T4 is low so it can not donate.
-//               Participants = T1, T2, T3 -> (19 + 35 + 50) / 3 = 34.67 each
-//   Turn of T4: now T1, T2, T3 are healthy (34.67) so they can donate.
-//               Participants = all 4 towers -> (19 + 34.67 * 3) / 4 = 30.75 each
-//   The total health of the castle never changes, it is only shared.
-//
-// Note: this assumes all the towers have the same initial health (this is what
-// Castle::SetTowersData does), so the average can never be bigger than InitHealth.
+
 void Tower::ReconstructTowers(Tower* towers[], int count)
 {
     for (int i = 0; i < count; i++)

@@ -92,35 +92,7 @@ public:
         allocate(initialCapacity > 0 ? initialCapacity : 16);
     }
 
-    PriorityQueue(const PriorityQueue<T>& other)
-        : count(other.count), nextSeq(other.nextSeq)
-    {
-        allocate(other.capacity);
-        for (int i = 0; i < count; i++)
-        {
-            items[i] = other.items[i];
-            keys[i]  = other.keys[i];
-            seq[i]   = other.seq[i];
-        }
-    }
-
-    PriorityQueue<T>& operator=(const PriorityQueue<T>& other)
-    {
-        if (this != &other)
-        {
-            delete[] items; delete[] keys; delete[] seq;
-            count = other.count;
-            nextSeq = other.nextSeq;
-            allocate(other.capacity);
-            for (int i = 0; i < count; i++)
-            {
-                items[i] = other.items[i];
-                keys[i]  = other.keys[i];
-                seq[i]   = other.seq[i];
-            }
-        }
-        return *this;
-    }
+   
 
     ~PriorityQueue()
     {
@@ -182,14 +154,4 @@ public:
         nextSeq = 0;
     }
 
-    // New array in heap order (NOT sorted). Caller must delete[].
-    // Good enough for drawing / iterating over all items.
-    T* toArray(int& size) const
-    {
-        size = count;
-        if (count == 0) return nullptr;
-        T* arr = new T[count];
-        for (int i = 0; i < count; i++) arr[i] = items[i];
-        return arr;
-    }
 };

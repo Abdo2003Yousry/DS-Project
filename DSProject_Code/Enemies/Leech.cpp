@@ -14,7 +14,7 @@ Leech::Leech(color r_c, REGION r_region, int r_id,
 // (ReceiveDamage cuts the damage to the remaining health of the tower)
 void Leech::Act(Tower* tower, Enemy* enemies[], int count, int currentTime)
 {
-    if (GetState() == Active && !IsFrozen(currentTime) && CanAct(currentTime))
+    if (GetState() == Active &&  CanAct(currentTime))
     {
         double K = 1; // k =1 if enemy health >= original health otherwose k=0.5
 

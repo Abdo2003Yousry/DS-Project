@@ -13,14 +13,17 @@ Berserker::Berserker(color r_c, REGION r_region, int r_id,
 // damage = (rage * Power) / Distance
 void Berserker::Act(Tower* tower, Enemy* enemies[], int count, int currentTime)
 {
-    if (GetState() == Active && !IsFrozen(currentTime) && CanAct(currentTime))
+    if (GetState() == Active && CanAct(currentTime))
     {
         // how much of its health is lost (0 = none, close to 1 = almost dead)
         double lostRatio = 1 - GetHealth() / GetOriginalHealth();
 
         double rage = 1 + lostRatio * (BerserkerMaxRage - 1);
+        double K = 1; // k =1 if enemy health >= original health otherwose k=0.5
 
-        double damage = (rage * GetPower()) / GetDistance();
+        if (GetHealth() < GetOriginalHealth() / 2)
+            K = 0.5;
+        double damage = (rage * K *GetPower()) / GetDistance();
 
         tower->ReceiveDamage(damage);
 

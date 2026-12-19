@@ -14,24 +14,20 @@ Healer::Healer(color r_c, REGION r_region, int r_id,
 
 #include <cstdlib>
 
-void Healer::Act(Tower* tower, Enemy* enemies[], int count, int currentTime) //ßÇä ÚäÏí ãÔßáå İí ÇÒÇí ÇÎÊÇÑ ÇáÚÏæ Çáí ÇÒæÏ Ïãå åá ÇÏæÑ Úáì ÇŞá æÇÍÏ ŞÑíÈ ãäí İí ÇáÕÍå ¿¿¿ 
-//ÈÓ ßÏÇ ãÖØÑ Çáİ Úáì ßáæÇ ãÑÊíä İÇ ŞÑÑÊ ãÈÏÇíÇ ÇÚãáåÇ ÇäæÇ Çæá áãÇ íáÇŞí ÍÏ ŞÑíÈÈ ãäå ÇŞá ãä ÇÊäíä ãÊÑ æÏãå äÇŞÕ íÒæÏå åæ æÎáÇÕ
+void Healer::Act(Tower* tower, Enemy* enemies[], int count, int currentTime) 
 {
     if (GetState() != Active || !CanAct(currentTime))
         return;
 
     for (int i = 0; i < count; i++)
     {
-        if (enemies[i] == nullptr ||
-            enemies[i] == this ||
-            enemies[i]->IsKilled() ||
-            enemies[i]->GetRegion() != GetRegion())
+        if (enemies[i] == this)
             continue;
 
         int distanceDifference = abs(enemies[i]->GetDistance() - GetDistance());
 
         if (distanceDifference > 2 ||
-            enemies[i]->GetHealth() >= enemies[i]->GetOriginalHealth())
+            enemies[i]->GetHealth() == enemies[i]->GetOriginalHealth())
             continue;
 
         enemies[i]->Heal(GetPower() / 2.0); // decided by Trial and Error
