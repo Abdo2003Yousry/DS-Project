@@ -41,7 +41,7 @@ protected:
 
     int FirstShotTime;       // First time enemy was hit
     int KilledTime;          // Time enemy was killed
-    
+    int LastMoveTime;
 
 public:
 

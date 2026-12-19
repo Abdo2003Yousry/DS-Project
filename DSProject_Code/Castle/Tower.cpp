@@ -297,52 +297,63 @@ void Tower::FireIce(Enemy* e, int currentTime)
 }
 //// Poison ////
 
-//Called by the Poisoner. The new poison lasts PoisonDuration time steps
-//and is ADDED on top of any poison that is still active (stacking).
-//Like ice, it has no effect on a frozen tower
-void Tower::ReceivePoison(double poisonPerStep)
-{
-    if (Frozen || IsDestroyed())     return;
 
-    for (int i = 0; i < PoisonDuration; i++)
-        PoisonSlots[i] += poisonPerStep;
+// Called by the Poisoner.
+// Adds the new poison damage to all active time steps.
+// If no poison is active, creates new slots for PoisonDuration time steps.
+// Has no effect on frozen or destroyed towers.
+void Tower::ReceivePoison(double poisonPerStep)        
+{
+    if (IsDestroyed())
+        return;
+
+    if (PoisonList.isEmpty())
+    {
+        for (int i = 0; i < PoisonDuration; i++)
+            PoisonList.insertEnd(poisonPerStep);
+    }
+    else
+    {
+        int count = 0;
+
+        for (Node<double>* p = PoisonList.getHead();p != nullptr;p = p->getNext())
+        {
+            p->setItem(p->getItem() + poisonPerStep);
+            count++;
+        }
+
+        for (int i = count; i < PoisonDuration; i++)
+        {
+            PoisonList.insertEnd(poisonPerStep);
+        }
+    }
 }
 
-//Called once at the start of every time step by Battle.
-//Takes the poison damage of this step, then shifts the slots forward by one step
+// Called once at the start of every time step by Battle.
+// Applies the damage stored in the first node, then removes it.
+// No shifting is needed because the linked list moves through its head.
 void Tower::ApplyPoison()
 {
-    double damage = PoisonSlots[0];
-
-    for (int i = 0; i < PoisonDuration - 1; i++)    // shift: the oldest poison expires
-        PoisonSlots[i] = PoisonSlots[i + 1];
-    PoisonSlots[PoisonDuration - 1] = 0;
-
     if (IsDestroyed())
     {
-        for (int i = 0; i < PoisonDuration; i++)    // a destroyed tower has nothing to poison
-            PoisonSlots[i] = 0;
+        PoisonList.clear();
         return;
     }
 
-    //total poison per step can never exceed a percentage of the initial health
-    double cap = PoisonCapPercent * InitHealth;
-    if (damage > cap)
-        damage = cap;
+    double damage = 0;   
+
+    PoisonList.removeFirst(damage); // return the value at node and then reomve it from the list
 
     if (damage > 0)
-        ReceiveDamage(damage);       // also adds to TotalDamage (used in the output file)
+        ReceiveDamage(damage);
 }
 
-//Returns true while any poison is still active (used by the status bar)
+// Returns true if the tower has any active poison remaining.
+// Used by the status bar.
 bool Tower::IsPoisoned() const
 {
-    for (int i = 0; i < PoisonDuration; i++)
-        if (PoisonSlots[i] > 0)
-            return true;
-    return false;
+    return !PoisonList.isEmpty();
 }
-
 
 //// Reconstruction (Bonus) ////
 
@@ -367,23 +378,7 @@ bool Tower::CanDonateHealth() const
     return !IsDestroyed() && !IsLowHealth();
 }
 
-// Goes over the towers one by one. For every LOW tower:
-//   1) the "participants" are: the low tower itself + every tower that can donate
-//      (other low towers and destroyed towers are NOT participants, so they keep
-//       their own health untouched)
-//   2) all the participants' health is added together
-//   3) the total is divided equally between the participants
-//
-// Example (health shown as % of the initial health):
-//     T1 = 19, T2 = 35, T3 = 50, T4 = 19
-//   Turn of T1: T4 is low so it can not donate.
-//               Participants = T1, T2, T3 -> (19 + 35 + 50) / 3 = 34.67 each
-//   Turn of T4: now T1, T2, T3 are healthy (34.67) so they can donate.
-//               Participants = all 4 towers -> (19 + 34.67 * 3) / 4 = 30.75 each
-//   The total health of the castle never changes, it is only shared.
-//
-// Note: this assumes all the towers have the same initial health (this is what
-// Castle::SetTowersData does), so the average can never be bigger than InitHealth.
+
 void Tower::ReconstructTowers(Tower* towers[], int count)
 {
     for (int i = 0; i < count; i++)

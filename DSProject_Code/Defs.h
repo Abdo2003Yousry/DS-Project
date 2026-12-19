@@ -9,7 +9,7 @@
 #define MaxEnemyCount 300       // the maximum number of enemies the application can work on
 #define TowerInitHealth 200
 #define MaxIceWait 30           // max steps to wait between two ice fires of a tower
-#define PoisonDamageDivisor  3      // poison per step = (Power / Distance) / 3 (much weaker than a fighter shot)
+#define PoisonDamageDivisor  3      // poison per step = (k * Power / Distance) / 3 (much weaker than a fighter shot)
 #define PoisonDuration       5      // time steps every poison shot lasts
 #define PoisonCapPercent     0.05   // poison damage per step can never exceed 5% of the tower's initial health
 #define BerserkerMaxRage 2.0   // damage multiplier when the berserker is almost dead

@@ -13,30 +13,12 @@ private:
     Node<T>* rear;
     int      count;
 
-    void copyFrom(const LinkedQueue<T>& other)
-    {
-        for (Node<T>* p = other.front; p != nullptr; p = p->getNext())
-            enqueue(p->getItem());
-    }
+    
 
 public:
     LinkedQueue() : front(nullptr), rear(nullptr), count(0) {}
 
-    LinkedQueue(const LinkedQueue<T>& other)
-        : front(nullptr), rear(nullptr), count(0)
-    {
-        copyFrom(other);
-    }
-
-    LinkedQueue<T>& operator=(const LinkedQueue<T>& other)
-    {
-        if (this != &other)
-        {
-            clear();
-            copyFrom(other);
-        }
-        return *this;
-    }
+    
 
     ~LinkedQueue() { clear(); }
 
@@ -85,16 +67,5 @@ public:
         while (dequeue(dummy)) {}
     }
 
-    // Returns a NEW array holding all items (front to rear). Caller must delete[].
-    // Useful for filling the GUI drawing array. Returns nullptr if empty.
-    T* toArray(int& size) const
-    {
-        size = count;
-        if (count == 0) return nullptr;
-        T* arr = new T[count];
-        int i = 0;
-        for (Node<T>* p = front; p != nullptr; p = p->getNext())
-            arr[i++] = p->getItem();
-        return arr;
-    }
+   
 };
